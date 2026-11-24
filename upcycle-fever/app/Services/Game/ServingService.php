@@ -37,7 +37,7 @@ class ServingService
      */
     public function formatOrder(CustomerOrder $o): array
     {
-        $o->loadMissing('recipe');
+        $o->loadMissing(['recipe.ingredients', 'recipe.tool']);
         $remaining = $o->computedPatienceRemaining();
         $percent = $o->patience_max > 0
             ? (int) round(($remaining / $o->patience_max) * 100)
@@ -50,8 +50,22 @@ class ServingService
             'customer_name'      => $o->customer_name,
             'customer_avatar'    => $o->customer_avatar,
             'recipe_id'          => $o->recipe_id,
-            'recipe_name'        => $o->recipe->name,
-            'recipe_icon'        => $o->recipe->output_icon,
+            'recipe_name'        => $o->recipe?->name ?? 'Kerajinan Eco',
+            'recipe_icon'        => $o->recipe?->output_icon ?? '🎁',
+            'coin_reward'        => $o->recipe?->coin_reward ?? 40,
+            'eco_points'         => $o->recipe?->eco_points ?? 20,
+            'tool'               => $o->recipe?->tool ? [
+                'id'          => $o->recipe->tool->id,
+                'name'        => $o->recipe->tool->name,
+                'icon'        => $o->recipe->tool->icon,
+                'action_type' => $o->recipe->tool->action_type,
+            ] : null,
+            'ingredients'        => $o->recipe ? $o->recipe->ingredients->map(fn($ing) => [
+                'id'       => $ing->id,
+                'name'     => $ing->name,
+                'icon'     => $ing->icon,
+                'quantity' => (int) ($ing->pivot->quantity ?? 1),
+            ])->values()->toArray() : [],
             'patience_max'       => $o->patience_max,
             'patience_remaining' => $remaining,
             'patience_percent'   => max(0, min(100, $percent)),

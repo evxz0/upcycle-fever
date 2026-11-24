@@ -44,6 +44,11 @@ Route::prefix('api')->name('api.')->group(function () {
     Route::post('/game/stage/spawn', [StageController::class, 'apiSpawnOrder'])->name('game.stage.spawn');
     Route::post('/game/stage/finish', [StageController::class, 'apiFinish'])->name('game.stage.finish');
 
+    // Studio Restock, Upgrade & SDG 12 Campaign Buffs
+    Route::post('/inventory/restock', [InventoryController::class, 'apiRestock'])->name('inventory.restock');
+    Route::post('/studio/upgrade', [InventoryController::class, 'apiUpgradeStudio'])->name('studio.upgrade');
+    Route::post('/studio/campaign', [InventoryController::class, 'apiActivateCampaign'])->name('studio.campaign');
+
     // F-05: Kuis SDG 12 Pelanggan Spesial (PBI-013, PBI-014, PBI-015)
     Route::get('/game/quiz/question', [QuizController::class, 'apiGetQuestion'])->name('game.quiz.question');
     Route::post('/game/quiz/answer', [QuizController::class, 'apiSubmitAnswer'])->name('game.quiz.answer');

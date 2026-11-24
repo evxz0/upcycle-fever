@@ -1,38 +1,85 @@
 @extends('layouts.app')
-@section('title', 'Lobi Game')
+@section('title', 'Lobi Studio')
+
 @section('content')
-<div class="text-center py-12">
-    <h1 class="text-3xl font-bold text-green-700 mb-2">Lobi Game</h1>
-    <p class="text-gray-500 mb-8">Selamat datang, {{ auth()->user()?->name ?? 'Pemain' }}! Siap mengelola studio kerajinan ramah lingkungan?</p>
-    
-    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 max-w-5xl mx-auto text-left">
-        <a href="{{ route('game.workbench') }}" class="bg-white dark:bg-gray-800 rounded-2xl p-6 shadow-sm border border-gray-100 dark:border-gray-700 hover:shadow-md hover:border-green-500 transition group">
-            <div class="text-4xl mb-3 group-hover:scale-110 transition transform">🛠️</div>
-            <h3 class="font-bold text-lg text-gray-800 dark:text-white mb-1">Meja Kerja (Workbench)</h3>
-            <p class="text-xs text-gray-500 leading-relaxed">Pilih bahan limbah dari inventaris Anda dan letakkan ke slot meja kerja untuk perakitan produk.</p>
-            <span class="inline-block mt-4 text-xs font-bold text-green-600 dark:text-green-400 group-hover:underline">Buka Meja Kerja →</span>
+@php
+    $u = auth()->user();
+    $avatar = $u?->preferences['avatar'] ?? '🧑‍🌾';
+@endphp
+<div class="py-4 space-y-6">
+
+    {{-- Banner Profil & Statistik Studio Pemain --}}
+    <div class="bg-gradient-to-r from-[#f6b25b] via-[#eba044] to-[#dd8928] border-4 border-[#ffe5b4] rounded-[28px] p-6 shadow-[0_8px_0_#9c5b11] text-white flex flex-col md:flex-row items-center justify-between gap-5">
+        <div class="flex items-center gap-4">
+            <div class="w-20 h-20 rounded-full bg-[#fff8e7] border-4 border-white shadow-lg grid place-items-center text-4xl shrink-0">
+                {{ $avatar }}
+            </div>
+            <div>
+                <span class="bg-amber-950/30 text-amber-100 text-xs font-extrabold px-3 py-0.5 rounded-full">🌿 Kepala Studio Upcycle</span>
+                <h1 class="font-display font-extrabold text-3xl drop-shadow-[0_2px_0_rgba(0,0,0,0.22)] mt-1">
+                    Halo, {{ $u?->name ?? 'Eco-Crafter' }}!
+                </h1>
+                <p class="text-xs sm:text-sm font-bold text-amber-50">Siap menyulap limbah menjadi karya favorit warga hari ini?</p>
+            </div>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-3">
+            <div class="bg-[#fff8e7] text-[#472b16] border-2 border-white rounded-2xl px-4 py-2 shadow text-center min-w-[95px]">
+                <span class="text-[10px] font-extrabold text-amber-800 uppercase block">Koin Studio</span>
+                <span class="font-display font-extrabold text-xl">🪙 {{ $u?->coins ?? 0 }}</span>
+            </div>
+            <div class="bg-[#fff8e7] text-[#472b16] border-2 border-white rounded-2xl px-4 py-2 shadow text-center min-w-[95px]">
+                <span class="text-[10px] font-extrabold text-emerald-700 uppercase block">Eco-Impact</span>
+                <span class="font-display font-extrabold text-xl text-emerald-700">🌱 {{ $u?->eco_points ?? 0 }}</span>
+            </div>
+            <a href="{{ route('game.workbench') }}" class="btn-tactile btn-green px-6 py-3.5 rounded-2xl font-display font-extrabold text-lg flex items-center gap-2">
+                <span>▶️</span> Mulai Bermain!
+            </a>
+        </div>
+    </div>
+
+    {{-- 4 Pintu Stasiun Studio --}}
+    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+        <a href="{{ route('game.workbench') }}" class="btn-tactile bg-[#fffdf5] rounded-[26px] p-6 border-3 border-emerald-400 shadow-[0_7px_0_#34d399] flex flex-col justify-between group">
+            <div>
+                <div class="w-16 h-16 rounded-2xl bg-emerald-100 border-2 border-emerald-300 grid place-items-center text-4xl mb-4 group-hover:scale-110 transition">🛠️</div>
+                <span class="text-[10px] font-black uppercase tracking-wider bg-emerald-100 text-emerald-800 px-2.5 py-0.5 rounded-full">Gameplay Utama</span>
+                <h3 class="font-display font-extrabold text-xl text-[#472b16] mt-2">Meja Studio & Pelanggan</h3>
+                <p class="text-xs font-bold text-amber-950/65 mt-1 leading-relaxed">Layani pesanan dinamis warga, rakit bahan daur ulang, dan buka Upgrade Studio LV1–LV3!</p>
+            </div>
+            <span class="mt-5 inline-block font-display font-extrabold text-sm text-emerald-700">Buka Studio →</span>
         </a>
 
-        <a href="{{ route('inventory.warehouse') }}" class="bg-white dark:bg-gray-800 rounded-2xl p-6 shadow-sm border border-gray-100 dark:border-gray-700 hover:shadow-md hover:border-emerald-500 transition group">
-            <div class="text-4xl mb-3 group-hover:scale-110 transition transform">♻️</div>
-            <h3 class="font-bold text-lg text-gray-800 dark:text-white mb-1">Pemilahan Sampah (F-03)</h3>
-            <p class="text-xs text-gray-500 leading-relaxed">Pilah sampah plastik, kardus, kaleng, dan kain perca ke rak kategori gudang.</p>
-            <span class="inline-block mt-4 text-xs font-bold text-emerald-600 dark:text-emerald-400 group-hover:underline">Buka Gudang →</span>
+        <a href="{{ route('inventory.warehouse') }}" class="btn-tactile bg-[#fffdf5] rounded-[26px] p-6 border-3 border-sky-400 shadow-[0_7px_0_#38bdf8] flex flex-col justify-between group">
+            <div>
+                <div class="w-16 h-16 rounded-2xl bg-sky-100 border-2 border-sky-300 grid place-items-center text-4xl mb-4 group-hover:scale-110 transition">♻️</div>
+                <span class="text-[10px] font-black uppercase tracking-wider bg-sky-100 text-sky-800 px-2.5 py-0.5 rounded-full">Trash Sorting</span>
+                <h3 class="font-display font-extrabold text-xl text-[#472b16] mt-2">Gudang Pemilahan</h3>
+                <p class="text-xs font-bold text-amber-950/65 mt-1 leading-relaxed">Sortir pasokan sampah plastik, kardus, kaleng, dan kain perca agar stok keranjang penuh.</p>
+            </div>
+            <span class="mt-5 inline-block font-display font-extrabold text-sm text-sky-700">Pilah Sampah →</span>
         </a>
 
-        <a href="{{ route('materials.index') }}" class="bg-white dark:bg-gray-800 rounded-2xl p-6 shadow-sm border border-gray-100 dark:border-gray-700 hover:shadow-md hover:border-green-500 transition group">
-            <div class="text-4xl mb-3 group-hover:scale-110 transition transform">📋</div>
-            <h3 class="font-bold text-lg text-gray-800 dark:text-white mb-1">Katalog Bahan Limbah</h3>
-            <p class="text-xs text-gray-500 leading-relaxed">Lihat daftar master data bahan limbah, klasifikasi sampah, dan edukasi seputar target SDG 12.</p>
-            <span class="inline-block mt-4 text-xs font-bold text-green-600 dark:text-green-400 group-hover:underline">Buka Katalog →</span>
+        <a href="{{ route('materials.index') }}" class="btn-tactile bg-[#fffdf5] rounded-[26px] p-6 border-3 border-amber-400 shadow-[0_7px_0_#fbbf24] flex flex-col justify-between group">
+            <div>
+                <div class="w-16 h-16 rounded-2xl bg-amber-100 border-2 border-amber-300 grid place-items-center text-4xl mb-4 group-hover:scale-110 transition">📖</div>
+                <span class="text-[10px] font-black uppercase tracking-wider bg-amber-100 text-amber-900 px-2.5 py-0.5 rounded-full">Edukasi SDG 12</span>
+                <h3 class="font-display font-extrabold text-xl text-[#472b16] mt-2">Katalog Bahan Limbah</h3>
+                <p class="text-xs font-bold text-amber-950/65 mt-1 leading-relaxed">Pelajari fakta lingkungan, waktu urai limbah, dan nilai dampak ekologis tiap material.</p>
+            </div>
+            <span class="mt-5 inline-block font-display font-extrabold text-sm text-amber-700">Lihat Katalog →</span>
         </a>
 
-        <a href="{{ route('profile.show') }}" class="bg-white dark:bg-gray-800 rounded-2xl p-6 shadow-sm border border-gray-100 dark:border-gray-700 hover:shadow-md hover:border-amber-400 transition group">
-            <div class="text-4xl mb-3 group-hover:scale-110 transition transform">👤</div>
-            <h3 class="font-bold text-lg text-gray-800 dark:text-white mb-1">Profil & Pengaturan</h3>
-            <p class="text-xs text-gray-500 leading-relaxed">Ubah username, avatar, dan pengaturan suara/grafis game Anda.</p>
-            <span class="inline-block mt-4 text-xs font-bold text-amber-600 dark:text-amber-400 group-hover:underline">Buka Profil →</span>
+        <a href="{{ route('profile.show') }}" class="btn-tactile bg-[#fffdf5] rounded-[26px] p-6 border-3 border-pink-400 shadow-[0_7px_0_#f472b6] flex flex-col justify-between group">
+            <div>
+                <div class="w-16 h-16 rounded-2xl bg-pink-100 border-2 border-pink-300 grid place-items-center text-4xl mb-4 group-hover:scale-110 transition">🎭</div>
+                <span class="text-[10px] font-black uppercase tracking-wider bg-pink-100 text-pink-800 px-2.5 py-0.5 rounded-full">Kustomisasi</span>
+                <h3 class="font-display font-extrabold text-xl text-[#472b16] mt-2">Profil & Pengaturan</h3>
+                <p class="text-xs font-bold text-amber-950/65 mt-1 leading-relaxed">Pilih karakter avatar favoritmu serta sesuaikan pengaturan suara dan tampilan game.</p>
+            </div>
+            <span class="mt-5 inline-block font-display font-extrabold text-sm text-pink-700">Atur Profil →</span>
         </a>
     </div>
+
 </div>
 @endsection
