@@ -71,9 +71,11 @@
             </p>
         </div>
         <div class="flex flex-wrap gap-3 shrink-0">
-            <button @click="showCreateModal = true" class="bg-amber-400 hover:bg-amber-500 text-gray-900 font-bold px-4 py-2.5 rounded-xl text-sm shadow transition flex items-center gap-2">
-                <span>➕</span> Tambah Bahan
-            </button>
+            @if(auth()->check() && auth()->user()->isAdmin())
+                <button @click="showCreateModal = true" class="bg-amber-400 hover:bg-amber-500 text-gray-900 font-bold px-4 py-2.5 rounded-xl text-sm shadow transition flex items-center gap-2">
+                    <span>➕</span> Tambah Bahan
+                </button>
+            @endif
             <a href="{{ route('game.workbench') }}" class="bg-white/20 hover:bg-white/30 text-white font-bold px-4 py-2.5 rounded-xl text-sm transition flex items-center gap-2 border border-white/20">
                 <span>🛠️</span> Buka Meja Kerja
             </a>
@@ -168,7 +170,8 @@
         <p class="text-sm text-gray-500 mt-1">Coba kata kunci lain atau pilih kategori 'Semua'.</p>
     </div>
 
-    {{-- Modal Tambah Bahan Limbah (Technical Task: Pengelolaan Data Sampah) --}}
+    {{-- Modal Tambah Bahan Limbah (Admin Only) --}}
+    @if(auth()->check() && auth()->user()->isAdmin())
     <div x-show="showCreateModal" x-cloak class="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
         <div @click.away="showCreateModal = false" class="bg-white dark:bg-gray-800 rounded-2xl shadow-xl max-w-md w-full p-6 space-y-4">
             <div class="flex items-center justify-between pb-3 border-b border-gray-100 dark:border-gray-700">
@@ -230,6 +233,7 @@
             </form>
         </div>
     </div>
+    @endif
 </div>
 @endsection
 

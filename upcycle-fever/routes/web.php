@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\Admin\AdminController;
+use App\Http\Controllers\BlueprintController;
 use App\Http\Controllers\MaterialController;
 use App\Http\Controllers\CraftingController;
 use App\Http\Controllers\ServingController;
@@ -17,6 +18,9 @@ Route::get('/', fn() => view('home'))->name('home');
 // Katalog & Master Data Bahan Limbah (PBI-004)
 Route::get('/materials', [MaterialController::class, 'index'])->name('materials.index');
 
+// Galeri Katalog Upcycling Blueprint Publik (PBI-020 / F-07)
+Route::get('/blueprints', [BlueprintController::class, 'index'])->name('blueprints.index');
+
 // F-03: Gudang & Pemilahan Sampah (Trash Sorting)
 Route::get('/inventory/warehouse', [InventoryController::class, 'index'])->name('inventory.warehouse');
 Route::post('/inventory/sort', [InventoryController::class, 'apiSortAndAdd'])->name('inventory.sort');
@@ -27,7 +31,9 @@ Route::get('/game/workbench', [MaterialController::class, 'workbench'])->name('g
 // API Endpoints Pengelolaan Bahan, Inventaris, dan Crafting (PBI-004 & PBI-005)
 Route::prefix('api')->name('api.')->group(function () {
     Route::get('/materials', [MaterialController::class, 'apiIndex'])->name('materials.index');
-    Route::post('/materials', [MaterialController::class, 'apiStore'])->name('materials.store');
+    Route::post('/materials', [MaterialController::class, 'apiStore'])
+        ->middleware(['auth', 'role:admin'])
+        ->name('materials.store');
     Route::get('/inventory', [MaterialController::class, 'apiInventory'])->name('inventory.index');
     Route::post('/workbench/validate', [MaterialController::class, 'apiValidateWorkbench'])->name('workbench.validate');
     Route::post('/workbench/craft', [CraftingController::class, 'apiCraft'])->name('workbench.craft');

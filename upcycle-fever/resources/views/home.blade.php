@@ -48,6 +48,9 @@
                             <span>✨</span> Daftar & Main Penuh
                         </a>
                     @endauth
+                    <a href="{{ route('blueprints.index') }}" class="btn-tactile bg-white/15 hover:bg-white/25 text-white border-2 border-white/40 px-6 py-3.5 rounded-2xl font-display font-extrabold text-lg flex items-center justify-center gap-2">
+                        <span>📘</span> Galeri Blueprint
+                    </a>
                 </div>
             </div>
 

@@ -456,6 +456,44 @@ it("PBI-019 AC 3: Craft berikutnya untuk resep yang sama TIDAK memicu modal (sho
     $secondCraft['blueprint'] === null);
 
 // -------------------------------------------------------------
+echo "\n13. PBI-020 & Role Restriction on Materials\n";
+$bpController = new \App\Http\Controllers\BlueprintController();
+
+// Guest (public access without login)
+Auth::logout();
+$guestBpView = $bpController->index()->render();
+it("PBI-020: Galeri Blueprint dapat diakses publik tanpa login (Tamu)",
+    str_contains($guestBpView, 'Galeri Upcycling Blueprint') && str_contains($guestBpView, 'Pot Gantung Tanaman Hias'));
+
+// Logged-in player sees unlocked recipe
+Auth::login($bpPlayer);
+$playerBpView = $bpController->index()->render();
+it("PBI-020 AC 1: Halaman indeks menampilkan daftar produk yang sudah dibuka pemain",
+    str_contains($playerBpView, 'Pot Gantung Tanaman Hias') && str_contains($playerBpView, 'Fakta Unik'));
+
+// Non-admin user does not see Tambah Bahan button in materials.index
+$playerMatView = view('materials.index', [
+    'materials' => $allMaterials,
+    'categories' => ['Semua', 'Plastik', 'Kertas/Karton', 'Logam', 'Tekstil', 'Kaca'],
+    'category' => null,
+    'search' => null,
+])->render();
+it("Role Check: User biasa TIDAK melihat tombol Tambah Bahan di Ensiklopedia Limbah",
+    !str_contains($playerMatView, 'Tambah Bahan'));
+
+// Admin user DOES see Tambah Bahan button in materials.index
+Auth::login($admin);
+$adminMatView = view('materials.index', [
+    'materials' => $allMaterials,
+    'categories' => ['Semua', 'Plastik', 'Kertas/Karton', 'Logam', 'Tekstil', 'Kaca'],
+    'category' => null,
+    'search' => null,
+])->render();
+it("Role Check: Admin melihat tombol Tambah Bahan di Ensiklopedia Limbah",
+    str_contains($adminMatView, 'Tambah Bahan'));
+Auth::logout();
+
+// -------------------------------------------------------------
 echo "\n=======================================================\n";
 echo "TOTAL: $pass PASSED, $fail FAILED\n";
 echo "STATUS: " . ($fail === 0 ? "ALL ACCEPTANCE CRITERIA MET" : "FAILURES DETECTED") . "\n";
