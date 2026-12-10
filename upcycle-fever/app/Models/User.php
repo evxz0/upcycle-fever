@@ -74,4 +74,16 @@ class User extends Authenticatable
             ->withPivot('quantity')
             ->withTimestamps();
     }
+
+    public function userAchievements(): \Illuminate\Database\Eloquent\Relations\HasMany
+    {
+        return $this->hasMany(UserAchievement::class);
+    }
+
+    public function achievements(): \Illuminate\Database\Eloquent\Relations\BelongsToMany
+    {
+        return $this->belongsToMany(Achievement::class, 'user_achievements')
+            ->withPivot('achieved_at')
+            ->withTimestamps();
+    }
 }
