@@ -90,6 +90,68 @@ class AchievementService
     }
 
     /**
+     * PBI-030: Evaluasi seluruh kriteria kumulatif pemain di akhir sesi stage,
+     * simpan lencana baru ke user_achievements tanpa duplikat, dan kembalikan
+     * daftar lencana yang baru saja terbuka pada evaluasi ini.
+     */
+    public function evaluateAndUnlockForUser(User $user): array
+    {
+        $achievements = Achievement::orderBy('sort_order')
+            ->orderBy('id')
+            ->get();
+
+        if ($achievements->isEmpty()) {
+            return [];
+        }
+
+        $alreadyUnlockedIds = UserAchievement::where('user_id', $user->id)
+            ->pluck('achievement_id')
+            ->map(fn($id) => (int) $id)
+            ->all();
+
+        $metrics = $this->resolveUserMetrics($user);
+        $now = now();
+        $newlyUnlocked = [];
+
+        foreach ($achievements as $achievement) {
+            if (in_array((int) $achievement->id, $alreadyUnlockedIds, true)) {
+                continue;
+            }
+
+            $target = max(1, (int) $achievement->target);
+            $currentValue = (int) ($metrics[$achievement->criteria_type] ?? 0);
+
+            if ($currentValue < $target) {
+                continue;
+            }
+
+            $inserted = DB::table('user_achievements')->insertOrIgnore([
+                'user_id'        => $user->id,
+                'achievement_id' => $achievement->id,
+                'achieved_at'    => $now,
+                'created_at'     => $now,
+                'updated_at'     => $now,
+            ]);
+
+            if ($inserted > 0) {
+                $newlyUnlocked[] = [
+                    'id'                    => $achievement->id,
+                    'code'                  => $achievement->code,
+                    'icon'                  => $achievement->icon,
+                    'name'                  => $achievement->name,
+                    'criteria_type'         => $achievement->criteria_type,
+                    'criteria'              => $achievement->criteria_label,
+                    'target'                => $target,
+                    'achieved_at'           => $now->toIso8601String(),
+                    'achieved_at_formatted' => $this->formatDateIndonesian($now),
+                ];
+            }
+        }
+
+        return $newlyUnlocked;
+    }
+
+    /**
      * Hitung metrik progres aktual pemain dari tabel gameplay untuk berbagai jenis kriteria.
      */
     public function resolveUserMetrics(User $user): array

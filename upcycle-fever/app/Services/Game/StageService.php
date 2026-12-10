@@ -5,15 +5,21 @@ namespace App\Services\Game;
 use App\Models\CustomerOrder;
 use App\Models\StageSession;
 use App\Models\User;
+use Illuminate\Support\Facades\DB;
 
 class StageService
 {
     public const DEFAULT_DURATION = 120;
     public const DEFAULT_SPAWN_INTERVAL = 15;
 
+    protected AchievementService $achievementService;
+
     public function __construct(
-        protected ServingService $servingService
-    ) {}
+        protected ServingService $servingService,
+        ?AchievementService $achievementService = null
+    ) {
+        $this->achievementService = $achievementService ?? app(AchievementService::class);
+    }
 
     /**
      * Ambil sesi stage yang sedang aktif untuk user, atau mulai sesi baru jika tidak ada / sudah habis.
@@ -99,10 +105,11 @@ class StageService
             $recap = $this->finishStage($userId, $stage->id);
 
             return [
-                'success'     => false,
-                'stage_ended' => true,
-                'message'     => 'Waktu sesi stage telah berakhir.',
-                'recap'       => $recap['recap'] ?? null,
+                'success'                     => false,
+                'stage_ended'                 => true,
+                'message'                     => 'Waktu sesi stage telah berakhir.',
+                'recap'                       => $recap['recap'] ?? null,
+                'newly_unlocked_achievements' => $recap['newly_unlocked_achievements'] ?? [],
             ];
         }
 
@@ -181,28 +188,46 @@ class StageService
      */
     public function finishStage(?int $userId, int $stageSessionId): array
     {
-        $stage = StageSession::where('id', $stageSessionId)
-            ->where('user_id', $userId)
-            ->first();
+        $stage = null;
+        $newlyUnlockedAchievements = [];
+
+        DB::transaction(function () use ($userId, $stageSessionId, &$stage, &$newlyUnlockedAchievements) {
+            $stage = StageSession::where('id', $stageSessionId)
+                ->where('user_id', $userId)
+                ->lockForUpdate()
+                ->first();
+
+            if (!$stage) {
+                return;
+            }
+
+            if ($stage->status === 'active') {
+                $this->syncExpiredOrders($stage);
+
+                $stage->update([
+                    'status'   => 'completed',
+                    'ended_at' => now(),
+                ]);
+
+                // Tutup pesanan yang masih menunggu saat bel waktu habis tanpa menambah penalti expired
+                CustomerOrder::where('stage_session_id', $stage->id)
+                    ->where('status', 'waiting')
+                    ->update(['status' => 'expired', 'patience_remaining' => 0]);
+
+                $stage->refresh();
+
+                // PBI-030: Evaluasi dan simpan lencana baru dari total kumulatif pemain
+                if ($userId) {
+                    $user = User::find($userId);
+                    if ($user) {
+                        $newlyUnlockedAchievements = $this->achievementService->evaluateAndUnlockForUser($user);
+                    }
+                }
+            }
+        });
 
         if (!$stage) {
             return ['success' => false, 'message' => 'Sesi stage tidak ditemukan.'];
-        }
-
-        if ($stage->status === 'active') {
-            $this->syncExpiredOrders($stage);
-
-            $stage->update([
-                'status'   => 'completed',
-                'ended_at' => now(),
-            ]);
-
-            // Tutup pesanan yang masih menunggu saat bel waktu habis tanpa menambah penalti expired
-            CustomerOrder::where('stage_session_id', $stage->id)
-                ->where('status', 'waiting')
-                ->update(['status' => 'expired', 'patience_remaining' => 0]);
-
-            $stage->refresh();
         }
 
         $user = $userId ? User::find($userId) : null;
@@ -216,9 +241,10 @@ class StageService
         };
 
         return [
-            'success' => true,
-            'message' => 'Sesi stage berakhir! Berikut rekapitulasi skor Anda.',
-            'recap'   => [
+            'success'                     => true,
+            'message'                     => 'Sesi stage berakhir! Berikut rekapitulasi skor Anda.',
+            'newly_unlocked_achievements' => $newlyUnlockedAchievements,
+            'recap'                       => [
                 'stage_session_id'  => $stage->id,
                 'stage_number'      => $stage->stage_number,
                 'duration_seconds'  => $stage->duration_seconds,
