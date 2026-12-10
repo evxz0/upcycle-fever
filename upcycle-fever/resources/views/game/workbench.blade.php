@@ -365,6 +365,48 @@
         animation: speedBonusFloatUp 2.6s ease-out forwards;
     }
 
+    /* PBI-030: Animasi singkat & confetti ringan pop-up lencana */
+    @keyframes achievementPopIn {
+        0%   { opacity: 0; transform: scale(0.88) translateY(14px); }
+        100% { opacity: 1; transform: scale(1) translateY(0); }
+    }
+    @keyframes achievementIconBounce {
+        0%, 100% { transform: translateY(0) scale(1); }
+        50%      { transform: translateY(-4px) scale(1.04); }
+    }
+    @keyframes achievementConfettiFall {
+        0%   { opacity: 0; transform: translateY(-12vh) rotate(0deg); }
+        12%  { opacity: 1; }
+        85%  { opacity: 1; }
+        100% { opacity: 0; transform: translateY(105vh) rotate(calc(var(--confetti-rot, 30deg) * 6)); }
+    }
+    .achievement-modal-card {
+        animation: achievementPopIn 0.28s cubic-bezier(.34,1.56,.64,1) both;
+    }
+    .achievement-icon-badge {
+        animation: achievementIconBounce 1.8s ease-in-out infinite;
+    }
+    .achievement-confetti-piece {
+        position: absolute;
+        top: -12px;
+        width: 10px;
+        height: 16px;
+        border-radius: 3px;
+        opacity: 0;
+        animation: achievementConfettiFall 2.4s ease-out forwards;
+    }
+    @media (prefers-reduced-motion: reduce) {
+        .achievement-modal-card,
+        .achievement-icon-badge,
+        .achievement-confetti-piece {
+            animation: none !important;
+            transition: none !important;
+        }
+        .achievement-confetti-layer {
+            display: none !important;
+        }
+    }
+
     /* Responsive fallback on small screens */
     @media (max-width: 900px), (max-height: 640px) {
         .studio-viewport {
@@ -476,6 +518,20 @@
     stageCoinsEarned: {{ $stage['coins_earned'] ?? 0 }},
     stageEcoEarned: {{ $stage['eco_points_earned'] ?? 0 }},
     stageXpEarned: {{ $stage['xp_earned'] ?? 0 }},
+
+    // PBI-030: Antrean Pop-up Lencana Baru Terbuka di Akhir Sesi Stage
+    unlockedAchievementQueue: [],
+    currentAchievementIndex: 0,
+    showAchievementModal: false,
+    achievementModalTimer: null,
+    prefersReducedMotion: (typeof window !== 'undefined' && window.matchMedia)
+        ? window.matchMedia('(prefers-reduced-motion: reduce)').matches
+        : false,
+
+    get currentUnlockedAchievement() {
+        if (!this.unlockedAchievementQueue.length) return null;
+        return this.unlockedAchievementQueue[this.currentAchievementIndex] || null;
+    },
 
     get filledSlotsCount() {
         return this.workbenchSlots.filter(s => s !== null).length;
@@ -929,7 +985,7 @@
             });
             const data = await res.json();
             if (data.stage_ended) {
-                this.endStage(data.recap);
+                this.endStage(data.recap, data.newly_unlocked_achievements || []);
                 return;
             }
             if (data.success && data.customers) {
@@ -952,12 +1008,12 @@
             });
             const data = await res.json();
             if (data.success) {
-                this.endStage(data.recap);
+                this.endStage(data.recap, data.newly_unlocked_achievements || []);
             }
         } catch (e) {}
     },
 
-    endStage(recap) {
+    endStage(recap, newlyUnlockedAchievements = []) {
         this.stageEnded = true;
         this.stageTimeRemaining = 0;
         this.stageRecap = recap;
@@ -972,6 +1028,36 @@
             this.patienceModifierTimer = null;
         }
         if (this.stageTimerInterval) clearInterval(this.stageTimerInterval);
+
+        if (Array.isArray(newlyUnlockedAchievements) && newlyUnlockedAchievements.length > 0) {
+            this.queueUnlockedAchievements(newlyUnlockedAchievements);
+        }
+    },
+
+    queueUnlockedAchievements(achievements) {
+        if (this.achievementModalTimer) {
+            clearTimeout(this.achievementModalTimer);
+            this.achievementModalTimer = null;
+        }
+        this.unlockedAchievementQueue = achievements;
+        this.currentAchievementIndex = 0;
+
+        // Muncul setelah modal hasil sesi stage tampil (instan bila reduced motion aktif)
+        const delayMs = this.prefersReducedMotion ? 0 : 450;
+        this.achievementModalTimer = setTimeout(() => {
+            this.showAchievementModal = true;
+            this.achievementModalTimer = null;
+        }, delayMs);
+    },
+
+    advanceAchievementModal() {
+        if (this.currentAchievementIndex + 1 < this.unlockedAchievementQueue.length) {
+            this.currentAchievementIndex++;
+        } else {
+            this.showAchievementModal = false;
+            this.unlockedAchievementQueue = [];
+            this.currentAchievementIndex = 0;
+        }
     },
 
     // F-05: Kuis Pelanggan Spesial SDG 12 (PBI-013, PBI-014, PBI-015)
@@ -1953,6 +2039,9 @@
             </a>
         </div>
     </div>
+
+    {{-- ═══ MODAL UCAPAN SELAMAT LENCANA BARU (PBI-030) ═══ --}}
+    <x-achievement-unlocked-modal />
 
     {{-- ═══ MODAL KUIS SPESIAL SDG 12 (PBI-013, PBI-014, PBI-015) ═══ --}}
     <div x-show="showQuizModal" x-cloak style="z-index: 9999;" class="fixed inset-0 z-50 flex items-center justify-center bg-[#0d2d33]/80 backdrop-blur-sm p-4">

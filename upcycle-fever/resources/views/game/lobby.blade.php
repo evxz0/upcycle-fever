@@ -23,20 +23,20 @@
             </div>
         </div>
 
-        <div class="flex flex-wrap items-center gap-3">
-            <div class="bg-[#fff8e7] text-[#472b16] border-2 border-white rounded-2xl px-4 py-2 shadow text-center min-w-[95px]">
+        <div class="flex flex-wrap items-center justify-center md:justify-end gap-3 shrink-0">
+            <div class="bg-[#fff8e7] text-[#472b16] border-2 border-white rounded-2xl px-4 py-2 shadow text-center min-w-[95px] whitespace-nowrap">
                 <span class="text-[10px] font-extrabold text-amber-800 uppercase block">Koin Studio</span>
                 <span class="font-display font-extrabold text-xl">🪙 {{ $u?->coins ?? 0 }}</span>
             </div>
-            <div class="bg-[#fff8e7] text-[#472b16] border-2 border-white rounded-2xl px-4 py-2 shadow text-center min-w-[95px]">
+            <div class="bg-[#fff8e7] text-[#472b16] border-2 border-white rounded-2xl px-4 py-2 shadow text-center min-w-[95px] whitespace-nowrap">
                 <span class="text-[10px] font-extrabold text-emerald-700 uppercase block">Eco-Impact</span>
                 <span class="font-display font-extrabold text-xl text-emerald-700">🌱 {{ $u?->eco_points ?? 0 }}</span>
             </div>
-            <a href="{{ route('achievements.index') }}" class="btn-tactile btn-gold px-4 py-3.5 rounded-2xl font-display font-extrabold text-base flex items-center gap-1.5">
-                <span>🏆</span> Koleksi Lencana
+            <a href="{{ route('achievements.index') }}" class="btn-tactile btn-gold px-4 py-3 rounded-2xl font-display font-extrabold text-base inline-flex items-center gap-1.5 whitespace-nowrap">
+                <span>🏆</span><span>Koleksi Lencana</span>
             </a>
-            <a href="{{ route('game.workbench') }}" class="btn-tactile btn-green px-6 py-3.5 rounded-2xl font-display font-extrabold text-lg flex items-center gap-2">
-                <span>▶️</span> Mulai Bermain!
+            <a href="{{ route('game.workbench') }}" class="btn-tactile btn-green px-6 py-3 rounded-2xl font-display font-extrabold text-lg inline-flex items-center gap-2 whitespace-nowrap">
+                <span>▶️</span><span>Mulai Bermain!</span>
             </a>
         </div>
     </div>
