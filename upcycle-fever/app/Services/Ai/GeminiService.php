@@ -9,7 +9,7 @@ use Illuminate\Support\Facades\Log;
 class GeminiService
 {
     private string $apiKey;
-    private string $baseUrl = 'https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent';
+    private string $baseUrl = 'https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent';
 
     public function __construct()
     {
@@ -49,7 +49,9 @@ Balas HANYA dengan JSON valid (tanpa markdown, tanpa penjelasan), format persis:
   "customer_avatar": "<1 emoji karakter>",
   "recipe_id": <id integer dari daftar di atas>,
   "difficulty": "<mudah|sedang|sulit>",
-  "dialog": "<kalimat permintaan NPC, maksimal 20 kata, lucu dan edukatif>"
+  "dialog": "<kalimat permintaan NPC, maksimal 20 kata, lucu dan edukatif>",
+  "estimated_utility_value": "<estimasi nilai guna/ekonomis produk dalam bahasa Indonesia, singkat>",
+  "fun_fact": "<1 fakta unik edukatif pemanfaatan limbah terkait produk tersebut dalam bahasa Indonesia>"
 }
 PROMPT;
 
@@ -58,7 +60,10 @@ PROMPT;
                 'contents' => [['parts' => [['text' => $prompt]]]],
                 'generationConfig' => [
                     'temperature'     => 0.9,
-                    'maxOutputTokens' => 300,
+                    'maxOutputTokens' => 1000,
+                    'thinkingConfig'  => [
+                        'thinkingBudget' => 0,
+                    ],
                 ],
             ]);
 
@@ -77,6 +82,7 @@ PROMPT;
                     }
 
                     Log::info('GeminiService: Berhasil generate pesanan dinamis.', ['customer' => $data['customer_name']]);
+                    $data['is_fallback'] = false;
                     return array_merge($this->staticOrderFallback($availableRecipes), $data);
                 }
             }
@@ -132,13 +138,72 @@ PROMPT;
         }
 
         return [
-            'customer_name'   => $persona['name'],
-            'customer_avatar'  => $persona['avatar'],
-            'recipe_id'        => $recipeId,
-            'difficulty'       => 'mudah',
-            'dialog'           => $dialogs[array_rand($dialogs)],
-            'is_fallback'      => true,
+            'customer_name'           => $persona['name'],
+            'customer_avatar'         => $persona['avatar'],
+            'recipe_id'               => $recipeId,
+            'difficulty'              => 'mudah',
+            'dialog'                  => $dialogs[array_rand($dialogs)],
+            'estimated_utility_value' => 'Bernilai guna fungsional & ramah lingkungan',
+            'fun_fact'                => 'Mengubah limbah menjadi kerajinan membantu mengurangi timbunan sampah TPA dan mendukung SDG 12.',
+            'is_fallback'             => true,
         ];
+    }
+
+    /**
+     * F-07 (PBI-019): Generate estimasi nilai guna & fakta unik pemanfaatan limbah dalam bahasa Indonesia.
+     */
+    public function generateBlueprint(
+        string $recipeName,
+        string $materialsText,
+        ?string $fallbackUtility = null,
+        ?string $fallbackFunFact = null
+    ): array {
+        $default = [
+            'estimated_utility_value' => $fallbackUtility ?: 'Rp 20.000 – Rp 40.000 (Produk Upcycling Fungsional)',
+            'fun_fact'                => $fallbackFunFact ?: 'Upcycling limbah rumah tangga memperpanjang siklus hidup material dan mengurangi sampah di TPA (SDG 12).',
+        ];
+
+        if (empty($this->apiKey)) {
+            return $default;
+        }
+
+        $prompt = <<<PROMPT
+Kamu adalah edukator lingkungan untuk game Upcycle Fever (SDG 12).
+Untuk produk kerajinan upcycling "{$recipeName}" dari bahan dasar: {$materialsText}.
+Balas HANYA dengan JSON valid (tanpa markdown):
+{
+  "estimated_utility_value": "<estimasi nilai guna atau harga jual produk dalam Rupiah + fungsi singkat, bahasa Indonesia>",
+  "fun_fact": "<1-2 kalimat fakta unik edukatif tentang pemanfaatan limbah bahan tersebut, bahasa Indonesia>"
+}
+PROMPT;
+
+        try {
+            $response = Http::timeout(5)->post("{$this->baseUrl}?key={$this->apiKey}", [
+                'contents' => [['parts' => [['text' => $prompt]]]],
+                'generationConfig' => [
+                    'temperature'     => 0.7,
+                    'maxOutputTokens' => 500,
+                    'thinkingConfig'  => ['thinkingBudget' => 0],
+                ],
+            ]);
+
+            if ($response->successful()) {
+                $text = $response->json('candidates.0.content.parts.0.text', '');
+                $text = preg_replace('/```json\s*|\s*```/', '', trim($text));
+                $data = json_decode($text, true);
+
+                if (json_last_error() === JSON_ERROR_NONE && !empty($data['fun_fact'])) {
+                    return [
+                        'estimated_utility_value' => $data['estimated_utility_value'] ?? $default['estimated_utility_value'],
+                        'fun_fact'                => $data['fun_fact'],
+                    ];
+                }
+            }
+        } catch (\Throwable $e) {
+            Log::warning('GeminiService::generateBlueprint failed: ' . $e->getMessage());
+        }
+
+        return $default;
     }
 
     /**

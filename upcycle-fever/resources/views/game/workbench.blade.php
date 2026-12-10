@@ -411,6 +411,31 @@
     craftProgress: 0,
     craftedProduct: null,
 
+    // PBI-019: Modal Upcycling Blueprint (Fun-Fact & Nilai Guna)
+    showBlueprintModal: false,
+    blueprintData: null,
+
+    // F-05: State Kuis Pelanggan Spesial (PBI-013, PBI-014, PBI-015)
+    specialCustomer: null,
+    showQuizModal: false,
+    currentQuiz: null,
+    quizAnswered: false,
+    quizResult: null,
+    usedQuizIds: [],
+    specialCustomerSpawned: false,
+    quizConfig: {
+        spawnChance: 0.30,
+        spawnMinPercent: 30,
+        spawnMaxPercent: 70,
+        bonusDuration: 10,
+        bonusFactor: 0.5,
+        penaltyDuration: 5,
+        penaltyFactor: 1.5,
+    },
+    patienceModifier: 1.0,
+    patienceModifierTimer: null,
+    patienceModifierType: null,
+
     // 3-Tab Studio Hub Modal (Resep, Upgrade Studio, Kampanye SDG 12)
     showStudioHub: false,
     hubTab: 'recipes', // 'recipes' | 'upgrades' | 'campaign'
@@ -747,6 +772,10 @@
                         quantity: item.quantity !== undefined ? item.quantity : 0
                     }));
                 }
+                if (data.show_blueprint_modal && data.blueprint) {
+                    this.blueprintData = data.blueprint;
+                    this.showBlueprintModal = true;
+                }
                 this.showNotification(`✨ ${data.product.name} siap di Piring Saji! Klik piring atau pelanggan untuk serahkan.`, 'success');
             } else {
                 this.showNotification(data.message || 'Kombinasi bahan & perkakas belum sesuai resep!', 'error');
@@ -932,7 +961,128 @@
         this.stageEnded = true;
         this.stageTimeRemaining = 0;
         this.stageRecap = recap;
+        this.specialCustomer = null;
+        this.showQuizModal = false;
+        this.currentQuiz = null;
+        this.quizAnswered = false;
+        this.quizResult = null;
+        this.patienceModifier = 1.0;
+        if (this.patienceModifierTimer) {
+            clearTimeout(this.patienceModifierTimer);
+            this.patienceModifierTimer = null;
+        }
         if (this.stageTimerInterval) clearInterval(this.stageTimerInterval);
+    },
+
+    // F-05: Kuis Pelanggan Spesial SDG 12 (PBI-013, PBI-014, PBI-015)
+    checkSpawnSpecialCustomer() {
+        if (this.specialCustomer || this.specialCustomerSpawned || this.stageEnded) return;
+
+        const progressPercent = ((this.stageDuration - this.stageTimeRemaining) / Math.max(1, this.stageDuration)) * 100;
+
+        if (progressPercent >= this.quizConfig.spawnMinPercent && progressPercent <= this.quizConfig.spawnMaxPercent) {
+            if (Math.random() <= this.quizConfig.spawnChance) {
+                this.specialCustomer = {
+                    name: 'Duta SDG 12',
+                    avatar: '🌟',
+                    title: 'Pelanggan Spesial',
+                    badge: 'Kuis Edukasi',
+                    dialog: 'Jawab kuis SDG 12 untuk perlambatan waktu kesabaran!'
+                };
+                this.specialCustomerSpawned = true;
+                this.showNotification('🌟 Duta SDG 12 hadir! Klik banner kuning di atas untuk Kuis Spesial!', 'info');
+            }
+        }
+    },
+
+    async openQuizModal() {
+        if (this.showQuizModal || this.stageEnded || !this.specialCustomer) return;
+
+        try {
+            const res = await fetch(`{{ route('api.game.quiz.question') }}?used_ids=${encodeURIComponent(JSON.stringify(this.usedQuizIds))}`, {
+                headers: {
+                    'Accept': 'application/json',
+                    'X-CSRF-TOKEN': document.querySelector('meta[name=csrf-token]').content
+                }
+            });
+            const data = await res.json();
+            if (data.success && data.question) {
+                this.currentQuiz = data.question;
+                this.usedQuizIds.push(data.question.id);
+                this.quizAnswered = false;
+                this.quizResult = null;
+                this.showQuizModal = true;
+            } else {
+                this.showNotification('Belum ada soal kuis yang dapat dimuat.', 'warning');
+            }
+        } catch (e) {
+            this.showNotification('Gagal memuat kuis SDG 12.', 'error');
+        }
+    },
+
+    async submitQuizAnswer(optionIdx) {
+        if (this.quizAnswered || !this.currentQuiz) return;
+        this.quizAnswered = true;
+
+        try {
+            const res = await fetch('{{ route('api.game.quiz.answer') }}', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Accept': 'application/json',
+                    'X-CSRF-TOKEN': document.querySelector('meta[name=csrf-token]').content
+                },
+                body: JSON.stringify({
+                    question_id: this.currentQuiz.id,
+                    answer_index: optionIdx
+                })
+            });
+
+            const data = await res.json();
+            if (data.success) {
+                this.quizResult = {
+                    selected: optionIdx,
+                    is_correct: data.is_correct,
+                    correct_index: data.correct_index,
+                    explanation: data.explanation
+                };
+
+                const mod = data.modifier;
+                this.applyPatienceModifier(mod.factor, mod.duration, mod.type);
+
+                if (data.is_correct) {
+                    this.showNotification('🎉 Benar! Penurunan kesabaran melambat 50% selama 10 detik!', 'success');
+                } else {
+                    this.showNotification('⚠️ Kurang tepat! Penurunan kesabaran dipercepat 1.5x selama 5 detik!', 'warning');
+                }
+            }
+        } catch (e) {
+            this.showNotification('Terjadi gangguan saat memvalidasi jawaban.', 'error');
+        }
+    },
+
+    applyPatienceModifier(factor, duration, type) {
+        this.patienceModifier = factor;
+        this.patienceModifierType = type;
+
+        if (this.patienceModifierTimer) {
+            clearTimeout(this.patienceModifierTimer);
+            this.patienceModifierTimer = null;
+        }
+
+        this.patienceModifierTimer = setTimeout(() => {
+            this.patienceModifier = 1.0;
+            this.patienceModifierType = null;
+            this.patienceModifierTimer = null;
+        }, duration * 1000);
+    },
+
+    closeQuizModal() {
+        this.showQuizModal = false;
+        this.specialCustomer = null;
+        this.currentQuiz = null;
+        this.quizResult = null;
+        this.quizAnswered = false;
     },
 
     async restartStage(nextStage = false) {
@@ -963,6 +1113,7 @@
 
         this.stageTimerInterval = setInterval(() => {
             if (this.stageEnded) return;
+            if (this.showQuizModal) return;
             tickCount++;
 
             if (this.stageTimeRemaining > 0) {
@@ -971,13 +1122,17 @@
                 this.finishStageOnBackend();
             }
 
+            if (!this.specialCustomer && !this.specialCustomerSpawned) {
+                this.checkSpawnSpecialCustomer();
+            }
+
             this.customers.forEach(customer => {
                 if (customer.status === 'waiting') {
                     // Jika punya upgrade keramahan / kampanye eco_mania, setiap tick ke-4 kesabaran dihemat
                     if (slowPatience && tickCount % 4 === 0) return;
 
                     if (customer.patience_remaining > 0) {
-                        customer.patience_remaining = Math.max(0, customer.patience_remaining - 1);
+                        customer.patience_remaining = Math.max(0, customer.patience_remaining - (1 * this.patienceModifier));
                     } else {
                         this.notifyExpiredOrder(customer);
                     }
@@ -1085,6 +1240,24 @@
                 </button>
             </div>
         </header>
+
+        {{-- BANNER PELANGGAN SPESIAL KUIS SDG 12 (PBI-013) --}}
+        <template x-if="specialCustomer">
+            <button type="button"
+                    @click="openQuizModal()"
+                    data-testid="special-customer-card"
+                    style="z-index: 40;"
+                    class="absolute top-14 left-1/2 -translate-x-1/2 bg-gradient-to-r from-amber-400 via-yellow-300 to-amber-500 text-gray-900 rounded-2xl px-4 py-1.5 shadow-lg border-2 border-yellow-100 flex items-center gap-3 hover:scale-105 transition cursor-pointer">
+                <span class="text-2xl">🌟</span>
+                <div class="text-left leading-tight">
+                    <span class="text-[10px] font-black uppercase tracking-wider bg-black/10 px-2 py-0.5 rounded-full" x-text="specialCustomer.name">Duta SDG 12</span>
+                    <span class="block text-[11px] font-extrabold text-gray-900 mt-0.5" x-text="specialCustomer.dialog"></span>
+                </div>
+                <span class="text-[10px] font-black bg-gray-900 text-white px-2.5 py-1 rounded-xl animate-pulse">
+                    Ikut Kuis!
+                </span>
+            </button>
+        </template>
 
         {{-- JENDELA PANORAMA TAMAN HIJAU SDG 12 (2 Jendela Kayu + Pintu Taman Tengah) --}}
         <div class="absolute inset-x-0 top-12 bottom-9 flex items-stretch justify-center gap-4 px-20 sm:px-32 pointer-events-none z-0">
@@ -1778,6 +1951,141 @@
             <a href="{{ route('game.lobby') }}" class="inline-block text-xs font-extrabold text-amber-900/70 hover:underline">
                 🏠 Kembali ke Lobi Studio
             </a>
+        </div>
+    </div>
+
+    {{-- ═══ MODAL KUIS SPESIAL SDG 12 (PBI-013, PBI-014, PBI-015) ═══ --}}
+    <div x-show="showQuizModal" x-cloak style="z-index: 9999;" class="fixed inset-0 z-50 flex items-center justify-center bg-[#0d2d33]/80 backdrop-blur-sm p-4">
+        <div @click.away="quizAnswered ? closeQuizModal() : null"
+             data-testid="quiz-modal"
+             class="bg-[#fff8e7] rounded-[28px] shadow-[0_10px_0_#b87d0e,0_24px_48px_rgba(0,0,0,0.45)] max-w-lg w-full p-6 space-y-4 border-4 border-amber-400">
+
+            <div class="flex items-center justify-between pb-3 border-b-2 border-amber-200">
+                <div class="flex items-center gap-2.5">
+                    <span class="text-3xl">🌟</span>
+                    <div>
+                        <h3 class="font-display font-extrabold text-lg text-[#472b16]">Kuis Spesial SDG 12</h3>
+                        <span class="text-[11px] text-amber-700 font-bold">Konsumsi & Produksi Bertanggung Jawab</span>
+                    </div>
+                </div>
+                <button type="button" x-show="quizAnswered" @click="closeQuizModal()" class="text-gray-400 hover:text-gray-700 font-bold text-lg">✕</button>
+            </div>
+
+            <template x-if="currentQuiz">
+                <div class="space-y-4">
+                    <div class="bg-white p-3.5 rounded-2xl border-2 border-amber-200">
+                        <p class="text-xs sm:text-sm font-black text-gray-800 leading-relaxed" x-text="currentQuiz.question"></p>
+                    </div>
+
+                    <div class="space-y-2">
+                        <template x-for="(option, idx) in currentQuiz.options" :key="idx">
+                            <button type="button"
+                                    @click="submitQuizAnswer(idx)"
+                                    :disabled="quizAnswered"
+                                    class="w-full text-left p-3 rounded-xl border-2 font-bold text-xs transition-all flex items-center justify-between"
+                                    :class="{
+                                        'bg-white border-amber-200 hover:border-amber-400 hover:bg-amber-50 cursor-pointer': !quizAnswered,
+                                        'border-emerald-500 bg-emerald-50 text-emerald-900 ring-2 ring-emerald-400': quizAnswered && quizResult && idx === quizResult.correct_index,
+                                        'border-red-500 bg-red-50 text-red-900 ring-2 ring-red-400': quizAnswered && quizResult && !quizResult.is_correct && idx === quizResult.selected,
+                                        'bg-white opacity-50 border-gray-200 cursor-not-allowed': quizAnswered && (idx !== quizResult?.correct_index && idx !== quizResult?.selected)
+                                    }">
+                                <div class="flex items-center gap-2.5">
+                                    <span class="w-6 h-6 rounded-full flex items-center justify-center text-[10px] font-black border"
+                                          :class="{
+                                              'bg-amber-100 text-amber-900 border-amber-300': !quizAnswered,
+                                              'bg-emerald-500 text-white border-emerald-500': quizAnswered && quizResult && idx === quizResult.correct_index,
+                                              'bg-red-500 text-white border-red-500': quizAnswered && quizResult && !quizResult.is_correct && idx === quizResult.selected,
+                                              'bg-gray-100 text-gray-400': quizAnswered && idx !== quizResult?.correct_index && idx !== quizResult?.selected
+                                          }"
+                                          x-text="['A', 'B', 'C', 'D'][idx]"></span>
+                                    <span x-text="option"></span>
+                                </div>
+                                <template x-if="quizAnswered && quizResult">
+                                    <span x-text="idx === quizResult.correct_index ? '✅ Benar' : (idx === quizResult.selected ? '❌ Salah' : '')" class="text-xs font-black"></span>
+                                </template>
+                            </button>
+                        </template>
+                    </div>
+
+                    <template x-if="quizAnswered && quizResult">
+                        <div class="space-y-3 pt-2">
+                            <div class="p-3.5 rounded-2xl border-2"
+                                 :class="quizResult.is_correct ? 'bg-emerald-50 border-emerald-300 text-emerald-900' : 'bg-red-50 border-red-300 text-red-900'">
+                                <div class="font-black text-xs mb-1" x-text="quizResult.is_correct ? '🎉 Hebat! Jawaban Kamu Benar!' : '💡 Kunci Jawaban & Fakta Edukatif:'"></div>
+                                <p class="text-xs leading-relaxed" x-text="quizResult.explanation"></p>
+                                <div class="mt-2 text-[11px] font-bold"
+                                     :class="quizResult.is_correct ? 'text-emerald-700' : 'text-amber-700'">
+                                    <span x-text="quizResult.is_correct ? '🛡️ Bonus aktif: Laju penurunan kesabaran berkurang 50% selama 10 detik!' : '⚡ Penalti aktif: Kesabaran berkurang 1.5x lebih cepat selama 5 detik!'"></span>
+                                </div>
+                            </div>
+
+                            <button type="button"
+                                    @click="closeQuizModal()"
+                                    class="w-full btn-tactile btn-green py-3 rounded-2xl font-display font-extrabold text-sm">
+                                Lanjutkan Bermain 🚀
+                            </button>
+                        </div>
+                    </template>
+                </div>
+            </template>
+        </div>
+    </div>
+
+    {{-- ═══ MODAL UPCYCLING BLUEPRINT (PBI-019 / F-07) ═══ --}}
+    <div x-show="showBlueprintModal && blueprintData" x-cloak style="z-index: 9999;" class="fixed inset-0 z-50 flex items-center justify-center bg-[#0d2d33]/80 backdrop-blur-sm p-4" data-testid="upcycling-blueprint-modal">
+        <div @click.away="showBlueprintModal = false" class="bg-[#fff8e7] rounded-[28px] shadow-[0_10px_0_#1b6b52,0_24px_48px_rgba(0,0,0,0.45)] max-w-md w-full p-6 space-y-4 border-4 border-emerald-500">
+            <div class="flex items-start justify-between gap-3">
+                <div class="flex items-center gap-3">
+                    <div class="w-14 h-14 rounded-2xl bg-emerald-100 border-2 border-emerald-400 flex items-center justify-center text-3xl shrink-0"
+                         x-text="blueprintData ? blueprintData.output_icon : '📘'"></div>
+                    <div>
+                        <span class="text-[11px] font-extrabold uppercase tracking-wider bg-emerald-100 text-emerald-800 px-2.5 py-0.5 rounded-full">
+                            📘 Upcycling Blueprint • Resep Baru!
+                        </span>
+                        <h3 class="font-display font-extrabold text-xl text-[#472b16] mt-1" x-text="blueprintData ? blueprintData.craft_name : ''"></h3>
+                    </div>
+                </div>
+                <button type="button" @click="showBlueprintModal = false" class="text-gray-400 hover:text-gray-700 font-bold text-lg leading-none">✕</button>
+            </div>
+
+            <div class="space-y-3 text-left">
+                {{-- 1. Nama Kerajinan --}}
+                <div class="p-3 rounded-2xl bg-white border-2 border-emerald-200">
+                    <span class="text-[11px] font-extrabold uppercase text-emerald-700 block">Nama Kerajinan</span>
+                    <span class="font-bold text-sm text-gray-800" x-text="blueprintData ? blueprintData.craft_name : ''"></span>
+                </div>
+
+                {{-- 2. Bahan Dasar --}}
+                <div class="p-3 rounded-2xl bg-white border-2 border-amber-200">
+                    <span class="text-[11px] font-extrabold uppercase text-amber-700 block mb-1.5">Bahan Dasar</span>
+                    <div class="flex flex-wrap gap-1.5">
+                        <template x-for="(mat, idx) in (blueprintData ? blueprintData.base_materials : [])" :key="idx">
+                            <span class="inline-flex items-center gap-1 text-xs font-bold bg-amber-50 text-amber-900 border border-amber-300 px-2.5 py-1 rounded-xl">
+                                <span x-text="mat.icon"></span>
+                                <span x-text="`${mat.name} (x${mat.quantity})`"></span>
+                            </span>
+                        </template>
+                    </div>
+                </div>
+
+                {{-- 3. Estimasi Nilai Guna --}}
+                <div class="p-3 rounded-2xl bg-white border-2 border-teal-200">
+                    <span class="text-[11px] font-extrabold uppercase text-teal-700 block">Estimasi Nilai Guna</span>
+                    <span class="font-bold text-sm text-teal-900" x-text="blueprintData ? blueprintData.estimated_utility_value : ''"></span>
+                </div>
+
+                {{-- 4. Fakta Unik Pemanfaatan Limbah --}}
+                <div class="p-3.5 rounded-2xl bg-gradient-to-br from-emerald-50 to-teal-50 border-2 border-emerald-300">
+                    <span class="text-[11px] font-extrabold uppercase text-emerald-800 block mb-1">💡 Fakta Unik Pemanfaatan Limbah</span>
+                    <p class="text-xs text-emerald-950 leading-relaxed font-medium" x-text="blueprintData ? blueprintData.fun_fact : ''"></p>
+                </div>
+            </div>
+
+            <button type="button"
+                    @click="showBlueprintModal = false"
+                    class="w-full btn-tactile btn-green py-3 rounded-2xl font-display font-extrabold text-base">
+                Tutup & Lanjutkan Bermain 🚀
+            </button>
         </div>
     </div>
 

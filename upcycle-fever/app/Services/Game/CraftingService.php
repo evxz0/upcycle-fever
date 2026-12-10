@@ -6,6 +6,7 @@ use App\Models\InventoryItem;
 use App\Models\Material;
 use App\Models\Recipe;
 use App\Models\Tool;
+use App\Services\Ai\GeminiService;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 
@@ -78,6 +79,8 @@ class CraftingService
             ];
         }
 
+        $isFirstCraft = false;
+
         // PBI-009 AC 1 & AC 2: Validasi stok dan transaksi atomik untuk pengguna terdaftar
         if ($userId) {
             $materialCounts = array_count_values($materialIds);
@@ -100,22 +103,69 @@ class CraftingService
             }
 
             // Eksekusi atomik pengurangan stok & penambahan produk jadi (PBI-009 AC 1)
-            DB::transaction(function () use ($userId, $materialCounts, $recipe) {
+            DB::transaction(function () use ($userId, $materialCounts, $recipe, &$isFirstCraft) {
                 foreach ($materialCounts as $matId => $qty) {
                     $this->inventoryService->deductFromInventory($userId, $matId, $qty);
                 }
-                // Tambah produk jadi ke inventaris pemain
-                $this->inventoryService->addProductToInventory($userId, $recipe->id, 1);
+                // Tambah produk jadi ke inventaris pemain & deteksi resep baru (PBI-019)
+                $productInv = $this->inventoryService->addProductToInventory($userId, $recipe->id, 1);
+                $isFirstCraft = $productInv->wasRecentlyCreated;
             });
+        } else {
+            // Mode tamu: lacak resep yang sudah dirakit di session
+            if (request()->hasSession()) {
+                $unlocked = session()->get('unlocked_recipes', []);
+                $isFirstCraft = !in_array($recipe->id, $unlocked);
+                if ($isFirstCraft) {
+                    $unlocked[] = $recipe->id;
+                    session()->put('unlocked_recipes', $unlocked);
+                }
+            } else {
+                $isFirstCraft = true;
+            }
         }
 
         // Ambil stok inventaris terkini untuk pembaruan reaktif frontend tanpa reload penuh
         $updatedInventory = $this->inventoryService->getUserInventory($userId);
 
+        // PBI-019: Siapkan data Upcycling Blueprint (hanya untuk craft pertama kali)
+        $blueprint = null;
+        if ($isFirstCraft) {
+            $recipe->loadMissing('ingredients');
+            $baseMaterials = $recipe->ingredients->map(fn($ing) => [
+                'name'     => $ing->name,
+                'icon'     => $ing->icon,
+                'quantity' => (int) ($ing->pivot->quantity ?? 1),
+            ])->values()->toArray();
+
+            if (empty($recipe->estimated_utility_value) || empty($recipe->fun_fact)) {
+                $materialsText = collect($baseMaterials)->pluck('name')->implode(', ');
+                $generated = app(GeminiService::class)->generateBlueprint(
+                    $recipe->name,
+                    $materialsText,
+                    $recipe->estimated_utility_value,
+                    $recipe->fun_fact
+                );
+                $recipe->update($generated);
+            }
+
+            $blueprint = [
+                'craft_name'              => $recipe->name,
+                'output_icon'             => $recipe->output_icon,
+                'base_materials'          => $baseMaterials,
+                'estimated_utility_value' => $recipe->estimated_utility_value,
+                'fun_fact'                => $recipe->fun_fact,
+                'eco_points'              => $recipe->eco_points,
+                'coin_reward'             => $recipe->coin_reward,
+            ];
+        }
+
         return [
-            'success'           => true,
-            'message'           => "Selamat! Anda berhasil merakit {$recipe->name}!",
-            'product'           => [
+            'success'              => true,
+            'message'              => "Selamat! Anda berhasil merakit {$recipe->name}!",
+            'show_blueprint_modal' => $isFirstCraft,
+            'blueprint'            => $blueprint,
+            'product'              => [
                 'id'          => $recipe->id,
                 'name'        => $recipe->name,
                 'output_icon' => $recipe->output_icon,
@@ -124,7 +174,7 @@ class CraftingService
                 'coin_reward' => $recipe->coin_reward,
                 'tool_name'   => $tool->name,
             ],
-            'updated_inventory' => $updatedInventory,
+            'updated_inventory'    => $updatedInventory,
         ];
     }
 }

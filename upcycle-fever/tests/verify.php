@@ -429,6 +429,33 @@ try {
 it("Workbench Blade view compiles and renders successfully with customers and serving plates", $workbenchViewCompiled);
 
 // -------------------------------------------------------------
+echo "\n12. PBI-019 (F-07): Upcycling Blueprint / Fun-Fact Modal\n";
+$bpPlayer = $auth->register([
+    'name'     => 'Blueprint Tester',
+    'email'    => 'bp_' . time() . '@test.com',
+    'password' => 'password123',
+]);
+$invService->addToInventory($bpPlayer->id, $botolPet->id, 5);
+$invService->addToInventory($bpPlayer->id, $kain->id, 5);
+
+$firstCraft = $craftingService->craft($bpPlayer->id, [$botolPet->id, $kain->id], $scissors->id);
+it("PBI-019 AC 1: Craft pertama kali memicu show_blueprint_modal = true",
+    $firstCraft['success'] === true && ($firstCraft['show_blueprint_modal'] ?? false) === true);
+
+$bp = $firstCraft['blueprint'] ?? [];
+it("PBI-019 AC 2: Blueprint memuat 4 field wajib (craft_name, base_materials, estimated_utility_value, fun_fact)",
+    !empty($bp['craft_name']) &&
+    !empty($bp['base_materials']) &&
+    !empty($bp['estimated_utility_value']) &&
+    !empty($bp['fun_fact']));
+
+$secondCraft = $craftingService->craft($bpPlayer->id, [$botolPet->id, $kain->id], $scissors->id);
+it("PBI-019 AC 3: Craft berikutnya untuk resep yang sama TIDAK memicu modal (show_blueprint_modal = false)",
+    $secondCraft['success'] === true &&
+    ($secondCraft['show_blueprint_modal'] ?? true) === false &&
+    $secondCraft['blueprint'] === null);
+
+// -------------------------------------------------------------
 echo "\n=======================================================\n";
 echo "TOTAL: $pass PASSED, $fail FAILED\n";
 echo "STATUS: " . ($fail === 0 ? "ALL ACCEPTANCE CRITERIA MET" : "FAILURES DETECTED") . "\n";

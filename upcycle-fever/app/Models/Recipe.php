@@ -18,6 +18,8 @@ class Recipe extends Model
         'tool_id',
         'output_icon',
         'description',
+        'estimated_utility_value',
+        'fun_fact',
         'eco_points',
         'coin_reward',
     ];
