@@ -26,34 +26,41 @@
                     Kelola bengkel kerajinan ramah lingkungan! Pilah sampah plastik, kardus, kaleng, dan kain perca, lalu rakit pesanan warga sebelum kesabaran mereka habis!
                 </p>
 
-                <div class="pt-2 flex flex-col sm:flex-row gap-3.5 justify-center lg:justify-start">
-                    @auth
-                        @if(auth()->user()->isAdmin())
-                            <a href="{{ route('admin.dashboard') }}" class="btn-tactile btn-gold px-8 py-3.5 rounded-2xl font-display font-extrabold text-xl text-center">
-                                🛡️ Buka Dashboard Admin
-                            </a>
+                <div class="pt-2 space-y-3">
+                    {{-- Baris 1: Tombol Aksi Utama --}}
+                    <div class="flex flex-wrap items-center gap-3 justify-center lg:justify-start">
+                        @auth
+                            @if(auth()->user()->isAdmin())
+                                <a href="{{ route('admin.dashboard') }}" class="btn-tactile btn-gold px-6 py-3 rounded-2xl font-display font-extrabold text-lg inline-flex items-center justify-center gap-2 whitespace-nowrap">
+                                    <span>🛡️</span><span>Buka Dashboard Admin</span>
+                                </a>
+                            @else
+                                <a href="{{ route('game.workbench') }}" class="btn-tactile btn-gold px-6 py-3 rounded-2xl font-display font-extrabold text-lg inline-flex items-center justify-center gap-2 whitespace-nowrap">
+                                    <span>▶️</span><span>Mainkan Studio Sekarang!</span>
+                                </a>
+                                <a href="{{ route('game.lobby') }}" class="btn-tactile btn-cyan px-5 py-3 rounded-2xl font-display font-extrabold text-base inline-flex items-center justify-center gap-2 whitespace-nowrap">
+                                    <span>🏠</span><span>Ke Lobi Studio</span>
+                                </a>
+                            @endif
                         @else
-                            <a href="{{ route('game.workbench') }}" class="btn-tactile btn-gold px-8 py-3.5 rounded-2xl font-display font-extrabold text-xl flex items-center justify-center gap-2">
-                                <span>▶️</span> Mainkan Studio Sekarang!
+                            <a href="{{ route('guest.start') }}" class="btn-tactile btn-gold px-6 py-3 rounded-2xl font-display font-extrabold text-lg inline-flex items-center justify-center gap-2 whitespace-nowrap">
+                                <span>🎮</span><span>Play as Guest</span>
                             </a>
-                            <a href="{{ route('game.lobby') }}" class="btn-tactile btn-cyan px-6 py-3.5 rounded-2xl font-display font-extrabold text-lg flex items-center justify-center gap-2">
-                                <span>🏠</span> Ke Lobi Studio
+                            <a href="{{ route('register') }}" class="btn-tactile btn-green px-6 py-3 rounded-2xl font-display font-extrabold text-lg inline-flex items-center justify-center gap-2 whitespace-nowrap">
+                                <span>✨</span><span>Daftar & Main Penuh</span>
                             </a>
-                        @endif
-                    @else
-                        <a href="{{ route('guest.start') }}" class="btn-tactile btn-gold px-8 py-3.5 rounded-2xl font-display font-extrabold text-xl flex items-center justify-center gap-2">
-                            <span>🎮</span> Play as Guest
+                        @endauth
+                    </div>
+
+                    {{-- Baris 2: Tautan Jelajah Sekunder --}}
+                    <div class="flex flex-wrap items-center gap-2.5 justify-center lg:justify-start">
+                        <a href="{{ route('leaderboard.index') }}" class="btn-tactile bg-white/15 hover:bg-white/25 text-white border-2 border-white/35 px-4 py-2 rounded-xl font-display font-extrabold text-sm inline-flex items-center justify-center gap-1.5 whitespace-nowrap">
+                            <span>🏅</span><span>Papan Peringkat</span>
                         </a>
-                        <a href="{{ route('register') }}" class="btn-tactile btn-green px-8 py-3.5 rounded-2xl font-display font-extrabold text-xl flex items-center justify-center gap-2">
-                            <span>✨</span> Daftar & Main Penuh
+                        <a href="{{ route('blueprints.index') }}" class="btn-tactile bg-white/15 hover:bg-white/25 text-white border-2 border-white/35 px-4 py-2 rounded-xl font-display font-extrabold text-sm inline-flex items-center justify-center gap-1.5 whitespace-nowrap">
+                            <span>📘</span><span>Galeri Blueprint</span>
                         </a>
-                    @endauth
-                    <a href="{{ route('leaderboard.index') }}" class="btn-tactile bg-white/15 hover:bg-white/25 text-white border-2 border-white/40 px-6 py-3.5 rounded-2xl font-display font-extrabold text-lg flex items-center justify-center gap-2">
-                        <span>🏅</span> Papan Peringkat
-                    </a>
-                    <a href="{{ route('blueprints.index') }}" class="btn-tactile bg-white/15 hover:bg-white/25 text-white border-2 border-white/40 px-6 py-3.5 rounded-2xl font-display font-extrabold text-lg flex items-center justify-center gap-2">
-                        <span>📘</span> Galeri Blueprint
-                    </a>
+                    </div>
                 </div>
             </div>
 

@@ -125,43 +125,43 @@
 <body class="{{ $isFullGame ? 'h-dvh w-screen overflow-hidden m-0 p-0 select-none' : 'bg-portal-pattern min-h-screen' }}">
 
     @unless($isFullGame)
-        <nav class="sticky top-0 z-40 bg-gradient-to-r from-[#17796f] via-[#1f937e] to-[#26a678] text-white px-4 sm:px-6 py-2.5 shadow-[0_4px_0_#0f544d,0_8px_20px_rgba(0,0,0,0.12)] border-b-2 border-[#6ee7b7]/40">
-            <div class="max-w-6xl mx-auto flex items-center justify-between gap-3">
-                <div class="flex items-center gap-5">
-                    <a href="{{ route('home') }}" class="font-display font-extrabold text-2xl tracking-wide flex items-center gap-2 drop-shadow-[0_2px_0_rgba(0,0,0,0.25)] hover:scale-105 transition">
-                        <span class="w-9 h-9 rounded-xl bg-amber-300 border-2 border-white shadow-[0_3px_0_#b57400] grid place-items-center text-xl">🌿</span>
+        <nav x-data="{ mobileMenuOpen: false }" class="sticky top-0 z-40 bg-gradient-to-r from-[#17796f] via-[#1f937e] to-[#26a678] text-white px-4 sm:px-6 py-2.5 shadow-[0_4px_0_#0f544d,0_8px_20px_rgba(0,0,0,0.12)] border-b-2 border-[#6ee7b7]/40">
+            <div class="max-w-7xl mx-auto flex items-center justify-between gap-3">
+                <div class="flex items-center gap-3 xl:gap-4 min-w-0">
+                    <a href="{{ route('home') }}" class="font-display font-extrabold text-xl xl:text-2xl tracking-wide flex items-center gap-2 whitespace-nowrap shrink-0 drop-shadow-[0_2px_0_rgba(0,0,0,0.25)] hover:scale-[1.02] transition">
+                        <span class="w-9 h-9 rounded-xl bg-amber-300 border-2 border-white shadow-[0_3px_0_#b57400] grid place-items-center text-xl shrink-0">🌿</span>
                         <span>Upcycle Fever</span>
-                        <span class="hidden lg:inline-block text-[10px] font-body font-extrabold uppercase tracking-wider bg-emerald-950/40 text-amber-200 border border-amber-300/40 px-2 py-0.5 rounded-full">SDG 12</span>
+                        <span class="hidden 2xl:inline-block text-[10px] font-body font-extrabold uppercase tracking-wider bg-emerald-950/40 text-amber-200 border border-amber-300/40 px-2 py-0.5 rounded-full whitespace-nowrap shrink-0">SDG 12</span>
                     </a>
 
-                    <div class="hidden md:flex items-center gap-2 text-sm font-bold">
-                        <a href="{{ route('game.workbench') }}" class="px-3.5 py-1.5 rounded-full transition flex items-center gap-1.5 {{ request()->routeIs('game.workbench') ? 'bg-white text-emerald-900 shadow-[0_3px_0_rgba(0,0,0,0.18)]' : 'bg-white/15 hover:bg-white/25 text-white' }}">
-                            <span>🛠️</span> Main Studio
+                    <div class="hidden lg:flex items-center gap-1.5 text-xs xl:text-[13px] font-bold">
+                        <a href="{{ route('game.workbench') }}" class="px-3 py-1.5 rounded-full transition inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 {{ request()->routeIs('game.workbench') ? 'bg-white text-emerald-900 shadow-[0_3px_0_rgba(0,0,0,0.18)]' : 'bg-white/15 hover:bg-white/25 text-white' }}">
+                            <span>🛠️</span><span>Main Studio</span>
                         </a>
-                        <a href="{{ route('inventory.warehouse') }}" class="px-3.5 py-1.5 rounded-full transition flex items-center gap-1.5 {{ request()->routeIs('inventory.warehouse') ? 'bg-white text-emerald-900 shadow-[0_3px_0_rgba(0,0,0,0.18)]' : 'bg-white/15 hover:bg-white/25 text-white' }}">
-                            <span>♻️</span> Gudang Pilah
+                        <a href="{{ route('inventory.warehouse') }}" class="px-3 py-1.5 rounded-full transition inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 {{ request()->routeIs('inventory.warehouse') ? 'bg-white text-emerald-900 shadow-[0_3px_0_rgba(0,0,0,0.18)]' : 'bg-white/15 hover:bg-white/25 text-white' }}">
+                            <span>♻️</span><span>Gudang Pilah</span>
                         </a>
-                        <a href="{{ route('materials.index') }}" class="px-3.5 py-1.5 rounded-full transition flex items-center gap-1.5 {{ request()->routeIs('materials.*') ? 'bg-white text-emerald-900 shadow-[0_3px_0_rgba(0,0,0,0.18)]' : 'bg-white/15 hover:bg-white/25 text-white' }}">
-                            <span>📖</span> Ensiklopedia Limbah
+                        <a href="{{ route('materials.index') }}" class="px-3 py-1.5 rounded-full transition inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 {{ request()->routeIs('materials.*') ? 'bg-white text-emerald-900 shadow-[0_3px_0_rgba(0,0,0,0.18)]' : 'bg-white/15 hover:bg-white/25 text-white' }}">
+                            <span>📖</span><span>Ensiklopedia</span>
                         </a>
-                        <a href="{{ route('blueprints.index') }}" class="px-3.5 py-1.5 rounded-full transition flex items-center gap-1.5 {{ request()->routeIs('blueprints.*') ? 'bg-white text-emerald-900 shadow-[0_3px_0_rgba(0,0,0,0.18)]' : 'bg-white/15 hover:bg-white/25 text-white' }}">
-                            <span>📘</span> Blueprint
+                        <a href="{{ route('blueprints.index') }}" class="px-3 py-1.5 rounded-full transition inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 {{ request()->routeIs('blueprints.*') ? 'bg-white text-emerald-900 shadow-[0_3px_0_rgba(0,0,0,0.18)]' : 'bg-white/15 hover:bg-white/25 text-white' }}">
+                            <span>📘</span><span>Blueprint</span>
                         </a>
-                        <a href="{{ route('leaderboard.index') }}" class="px-3.5 py-1.5 rounded-full transition flex items-center gap-1.5 {{ request()->routeIs('leaderboard.*') ? 'bg-white text-emerald-900 shadow-[0_3px_0_rgba(0,0,0,0.18)]' : 'bg-white/15 hover:bg-white/25 text-white' }}">
-                            <span>🏅</span> Peringkat
+                        <a href="{{ route('leaderboard.index') }}" class="px-3 py-1.5 rounded-full transition inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 {{ request()->routeIs('leaderboard.*') ? 'bg-white text-emerald-900 shadow-[0_3px_0_rgba(0,0,0,0.18)]' : 'bg-white/15 hover:bg-white/25 text-white' }}">
+                            <span>🏅</span><span>Peringkat</span>
                         </a>
                         @auth
-                            <a href="{{ route('achievements.index') }}" class="px-3.5 py-1.5 rounded-full transition flex items-center gap-1.5 {{ request()->routeIs('achievements.*') ? 'bg-white text-emerald-900 shadow-[0_3px_0_rgba(0,0,0,0.18)]' : 'bg-white/15 hover:bg-white/25 text-white' }}">
-                                <span>🏆</span> Lencana
+                            <a href="{{ route('achievements.index') }}" class="px-3 py-1.5 rounded-full transition inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 {{ request()->routeIs('achievements.*') ? 'bg-white text-emerald-900 shadow-[0_3px_0_rgba(0,0,0,0.18)]' : 'bg-white/15 hover:bg-white/25 text-white' }}">
+                                <span>🏆</span><span>Lencana</span>
                             </a>
                         @endauth
                     </div>
                 </div>
 
-                <div class="flex items-center gap-2.5 text-sm font-bold">
+                <div class="flex items-center gap-2 text-xs font-bold shrink-0">
                     @auth
                         @if(!auth()->user()->isAdmin())
-                            <div class="hidden sm:flex items-center gap-2 bg-[#fff8e7] text-[#472b16] px-3 py-1 rounded-full border-2 border-amber-300 shadow-[0_3px_0_rgba(0,0,0,0.18)] text-xs font-extrabold">
+                            <div class="hidden xl:flex items-center gap-2 bg-[#fff8e7] text-[#472b16] px-3 py-1 rounded-full border-2 border-amber-300 shadow-[0_3px_0_rgba(0,0,0,0.18)] text-xs font-extrabold whitespace-nowrap shrink-0">
                                 <span>🪙 {{ auth()->user()->coins ?? 0 }}</span>
                                 <span class="text-amber-400">•</span>
                                 <span class="text-emerald-700">🌱 {{ auth()->user()->eco_points ?? 0 }}</span>
@@ -169,33 +169,55 @@
                         @endif
 
                         @if(auth()->user()->isAdmin())
-                            <a href="{{ route('admin.dashboard') }}" class="btn-tactile btn-gold px-3.5 py-1 rounded-full text-xs font-extrabold">
+                            <a href="{{ route('admin.dashboard') }}" class="btn-tactile btn-gold px-3.5 py-1.5 rounded-full text-xs font-extrabold whitespace-nowrap shrink-0">
                                 🛡️ Admin
                             </a>
                         @else
-                            <a href="{{ route('game.lobby') }}" class="px-3 py-1 rounded-full bg-white/15 hover:bg-white/25 text-xs font-extrabold">
-                                🏠 Lobi
+                            <a href="{{ route('game.lobby') }}" class="hidden sm:inline-flex items-center gap-1 px-3 py-1.5 rounded-full bg-white/15 hover:bg-white/25 text-xs font-extrabold whitespace-nowrap shrink-0">
+                                <span>🏠</span><span>Lobi</span>
                             </a>
-                            <a href="{{ route('profile.show') }}" class="w-8 h-8 rounded-full bg-[#fff8e7] border-2 border-amber-300 shadow-[0_2px_0_rgba(0,0,0,0.2)] grid place-items-center text-base hover:scale-105 transition" title="Profil {{ auth()->user()->name }}">
+                            <a href="{{ route('profile.show') }}" class="w-8 h-8 rounded-full bg-[#fff8e7] border-2 border-amber-300 shadow-[0_2px_0_rgba(0,0,0,0.2)] grid place-items-center text-base hover:scale-105 transition shrink-0" title="Profil {{ auth()->user()->name }}">
                                 {{ auth()->user()->preferences['avatar'] ?? '🧑‍🌾' }}
                             </a>
                         @endif
 
-                        <form method="POST" action="{{ route('logout') }}" class="inline">
+                        <form method="POST" action="{{ route('logout') }}" class="inline shrink-0">
                             @csrf
-                            <button type="submit" class="bg-emerald-950/40 hover:bg-emerald-950/60 border border-white/20 px-3 py-1 rounded-full text-xs font-bold transition">
+                            <button type="submit" class="bg-emerald-950/40 hover:bg-emerald-950/60 border border-white/20 px-3 py-1.5 rounded-full text-xs font-bold transition whitespace-nowrap">
                                 Keluar
                             </button>
                         </form>
                     @else
-                        <a href="{{ route('login') }}" class="px-3.5 py-1.5 rounded-full bg-white/15 hover:bg-white/25 text-xs font-extrabold transition">
+                        <a href="{{ route('login') }}" class="px-3.5 py-1.5 rounded-full bg-white/15 hover:bg-white/25 text-xs font-extrabold transition whitespace-nowrap shrink-0">
                             Masuk
                         </a>
-                        <a href="{{ route('register') }}" class="btn-tactile btn-gold px-4 py-1.5 rounded-full text-xs font-extrabold">
+                        <a href="{{ route('register') }}" class="btn-tactile btn-gold px-4 py-1.5 rounded-full text-xs font-extrabold whitespace-nowrap shrink-0">
                             ✨ Daftar Gratis
                         </a>
                     @endauth
+
+                    {{-- Tombol Menu Mobile/Tablet --}}
+                    <button type="button"
+                            @click="mobileMenuOpen = !mobileMenuOpen"
+                            class="lg:hidden w-9 h-9 rounded-xl bg-white/15 hover:bg-white/25 border border-white/25 grid place-items-center text-base shrink-0"
+                            aria-label="Buka menu navigasi">
+                        <span x-show="!mobileMenuOpen">☰</span>
+                        <span x-show="mobileMenuOpen" x-cloak>✕</span>
+                    </button>
                 </div>
+            </div>
+
+            {{-- Dropdown Menu Mobile/Tablet (< lg) --}}
+            <div x-show="mobileMenuOpen" x-cloak class="lg:hidden max-w-7xl mx-auto pt-3 pb-1 mt-2.5 border-t border-white/20 flex flex-wrap gap-2 text-xs font-bold">
+                <a href="{{ route('game.workbench') }}" class="px-3 py-1.5 rounded-full whitespace-nowrap {{ request()->routeIs('game.workbench') ? 'bg-white text-emerald-900' : 'bg-white/15 text-white' }}">🛠️ Main Studio</a>
+                <a href="{{ route('inventory.warehouse') }}" class="px-3 py-1.5 rounded-full whitespace-nowrap {{ request()->routeIs('inventory.warehouse') ? 'bg-white text-emerald-900' : 'bg-white/15 text-white' }}">♻️ Gudang Pilah</a>
+                <a href="{{ route('materials.index') }}" class="px-3 py-1.5 rounded-full whitespace-nowrap {{ request()->routeIs('materials.*') ? 'bg-white text-emerald-900' : 'bg-white/15 text-white' }}">📖 Ensiklopedia</a>
+                <a href="{{ route('blueprints.index') }}" class="px-3 py-1.5 rounded-full whitespace-nowrap {{ request()->routeIs('blueprints.*') ? 'bg-white text-emerald-900' : 'bg-white/15 text-white' }}">📘 Blueprint</a>
+                <a href="{{ route('leaderboard.index') }}" class="px-3 py-1.5 rounded-full whitespace-nowrap {{ request()->routeIs('leaderboard.*') ? 'bg-white text-emerald-900' : 'bg-white/15 text-white' }}">🏅 Peringkat</a>
+                @auth
+                    <a href="{{ route('achievements.index') }}" class="px-3 py-1.5 rounded-full whitespace-nowrap {{ request()->routeIs('achievements.*') ? 'bg-white text-emerald-900' : 'bg-white/15 text-white' }}">🏆 Lencana</a>
+                    <a href="{{ route('game.lobby') }}" class="sm:hidden px-3 py-1.5 rounded-full whitespace-nowrap {{ request()->routeIs('game.lobby') ? 'bg-white text-emerald-900' : 'bg-white/15 text-white' }}">🏠 Lobi</a>
+                @endauth
             </div>
         </nav>
     @endunless
