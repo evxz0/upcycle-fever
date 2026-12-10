@@ -147,6 +147,11 @@
                         <a href="{{ route('blueprints.index') }}" class="px-3.5 py-1.5 rounded-full transition flex items-center gap-1.5 {{ request()->routeIs('blueprints.*') ? 'bg-white text-emerald-900 shadow-[0_3px_0_rgba(0,0,0,0.18)]' : 'bg-white/15 hover:bg-white/25 text-white' }}">
                             <span>📘</span> Blueprint
                         </a>
+                        @auth
+                            <a href="{{ route('achievements.index') }}" class="px-3.5 py-1.5 rounded-full transition flex items-center gap-1.5 {{ request()->routeIs('achievements.*') ? 'bg-white text-emerald-900 shadow-[0_3px_0_rgba(0,0,0,0.18)]' : 'bg-white/15 hover:bg-white/25 text-white' }}">
+                                <span>🏆</span> Lencana
+                            </a>
+                        @endauth
                     </div>
                 </div>
 

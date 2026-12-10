@@ -20,6 +20,7 @@ class DatabaseSeeder extends Seeder
             MaterialSeeder::class,
             ToolSeeder::class,
             RecipeSeeder::class,
+            AchievementSeeder::class,
         ]);
     }
 }

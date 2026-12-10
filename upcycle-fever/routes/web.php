@@ -8,6 +8,7 @@ use App\Http\Controllers\CraftingController;
 use App\Http\Controllers\ServingController;
 use App\Http\Controllers\StageController;
 use App\Http\Controllers\QuizController;
+use App\Http\Controllers\AchievementController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\InventoryController;
 use Illuminate\Support\Facades\Route;
@@ -60,9 +61,10 @@ Route::prefix('api')->name('api.')->group(function () {
     Route::post('/game/quiz/answer', [QuizController::class, 'apiSubmitAnswer'])->name('game.quiz.answer');
     Route::get('/game/quiz/config', [QuizController::class, 'apiGetConfig'])->name('game.quiz.config');
 
-    // F-01: Profile API (JSON) untuk integrasi frontend
+    // F-01 & PBI-029: Endpoint API yang wajib login
     Route::middleware('auth')->group(function () {
         Route::put('/profile', [ProfileController::class, 'update'])->name('profile.update.api');
+        Route::get('/achievements', [AchievementController::class, 'apiIndex'])->name('achievements.index');
     });
 });
 
@@ -91,6 +93,9 @@ Route::middleware('auth')->group(function () {
     // F-01: Profile Management
     Route::get('/profile', [ProfileController::class, 'show'])->name('profile.show');
     Route::put('/profile', [ProfileController::class, 'update'])->name('profile.update');
+
+    // PBI-029: Galeri Lencana dan Daftar Pencapaian
+    Route::get('/achievements', [AchievementController::class, 'index'])->name('achievements.index');
 });
 
 // Admin

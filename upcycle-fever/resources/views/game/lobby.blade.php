@@ -32,6 +32,9 @@
                 <span class="text-[10px] font-extrabold text-emerald-700 uppercase block">Eco-Impact</span>
                 <span class="font-display font-extrabold text-xl text-emerald-700">🌱 {{ $u?->eco_points ?? 0 }}</span>
             </div>
+            <a href="{{ route('achievements.index') }}" class="btn-tactile btn-gold px-4 py-3.5 rounded-2xl font-display font-extrabold text-base flex items-center gap-1.5">
+                <span>🏆</span> Koleksi Lencana
+            </a>
             <a href="{{ route('game.workbench') }}" class="btn-tactile btn-green px-6 py-3.5 rounded-2xl font-display font-extrabold text-lg flex items-center gap-2">
                 <span>▶️</span> Mulai Bermain!
             </a>
