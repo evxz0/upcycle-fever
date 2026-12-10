@@ -494,6 +494,52 @@ it("Role Check: Admin melihat tombol Tambah Bahan di Ensiklopedia Limbah",
 Auth::logout();
 
 // -------------------------------------------------------------
+echo "\n14. PBI-021 (F-07): Gemini API Fun-Fact Caching in Database\n";
+$cacheRecipe = \App\Models\Recipe::create([
+    'name'        => 'Tas Belanja Perca Test ' . time(),
+    'tool_id'     => $scissors->id,
+    'output_icon' => '👜',
+    'description' => 'Tas belanja ramah lingkungan dari kain perca.',
+    'eco_points'  => 30,
+    'coin_reward' => 50,
+]);
+$cacheRecipe->ingredients()->sync([$kain->id => ['quantity' => 1]]);
+
+// Fake HTTP so we can count exact external API calls and avoid network dependency
+\Illuminate\Support\Facades\Http::fake([
+    'generativelanguage.googleapis.com/*' => \Illuminate\Support\Facades\Http::response([
+        'candidates' => [[
+            'content' => [
+                'parts' => [[
+                    'text' => json_encode([
+                        'estimated_utility_value' => 'Rp 35.000 (Tas Belanja Pakai Ulang)',
+                        'fun_fact'                => 'Menggunakan tas kain perca menggantikan ratusan kantong plastik sekali pakai.',
+                    ]),
+                ]],
+            ],
+        ]],
+    ], 200),
+]);
+
+// 1st call: fun_fact masih kosong -> panggil Gemini / simpan ke DB
+$firstCacheRes = $craftingService->getOrGenerateBlueprint($cacheRecipe);
+$cacheRecipe->refresh();
+it("PBI-021 AC 1: Fakta unik hasil AI disimpan ke database lokal",
+    $firstCacheRes['source'] === 'gemini_api' && !empty($cacheRecipe->fun_fact) && !empty($cacheRecipe->estimated_utility_value));
+
+// 2nd call: sudah ada di DB -> baca langsung dari DB tanpa memicu API
+$secondCacheRes = $craftingService->getOrGenerateBlueprint($cacheRecipe);
+it("PBI-021 AC 2: Pemanggilan berikutnya membaca langsung dari database_cache tanpa kuota API",
+    $secondCacheRes['source'] === 'database_cache' && $secondCacheRes['fun_fact'] === $cacheRecipe->fun_fact);
+
+$apiFunFactRes = $bpController->apiFunFact($cacheRecipe, $craftingService);
+it("PBI-021: API GET /api/blueprints/{id}/fun-fact mengembalikan cache DB (HTTP 200)",
+    $apiFunFactRes->getStatusCode() === 200 && $apiFunFactRes->getData(true)['data']['source'] === 'database_cache');
+
+// Cleanup test recipe
+$cacheRecipe->delete();
+
+// -------------------------------------------------------------
 echo "\n=======================================================\n";
 echo "TOTAL: $pass PASSED, $fail FAILED\n";
 echo "STATUS: " . ($fail === 0 ? "ALL ACCEPTANCE CRITERIA MET" : "FAILURES DETECTED") . "\n";

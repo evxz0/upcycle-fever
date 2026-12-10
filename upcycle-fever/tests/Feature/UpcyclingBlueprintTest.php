@@ -81,4 +81,33 @@ class UpcyclingBlueprintTest extends TestCase
             ->assertJsonPath('show_blueprint_modal', false)
             ->assertJsonPath('blueprint', null);
     }
+
+    /**
+     * PBI-021 AC 1 & AC 2: Fakta unik digenerasi AI & disimpan di DB; panggilan berikutnya membaca dari cache DB tanpa memicu API.
+     */
+    public function test_blueprint_fun_fact_is_cached_in_database_on_subsequent_calls(): void
+    {
+        $recipe = Recipe::firstOrFail();
+        $recipe->update([
+            'estimated_utility_value' => null,
+            'fun_fact'                => null,
+        ]);
+
+        // 1st call -> generates & stores in DB
+        $first = $this->getJson(route('api.blueprints.fun-fact', $recipe));
+        $first->assertStatus(200)
+            ->assertJsonPath('success', true)
+            ->assertJsonPath('data.source', 'gemini_api');
+
+        $recipe->refresh();
+        $this->assertNotEmpty($recipe->fun_fact);
+        $this->assertNotEmpty($recipe->estimated_utility_value);
+
+        // 2nd call -> reads directly from database_cache without calling Gemini API
+        $second = $this->getJson(route('api.blueprints.fun-fact', $recipe));
+        $second->assertStatus(200)
+            ->assertJsonPath('success', true)
+            ->assertJsonPath('data.source', 'database_cache')
+            ->assertJsonPath('data.fun_fact', $recipe->fun_fact);
+    }
 }

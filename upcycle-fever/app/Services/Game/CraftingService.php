@@ -128,37 +128,8 @@ class CraftingService
         // Ambil stok inventaris terkini untuk pembaruan reaktif frontend tanpa reload penuh
         $updatedInventory = $this->inventoryService->getUserInventory($userId);
 
-        // PBI-019: Siapkan data Upcycling Blueprint (hanya untuk craft pertama kali)
-        $blueprint = null;
-        if ($isFirstCraft) {
-            $recipe->loadMissing('ingredients');
-            $baseMaterials = $recipe->ingredients->map(fn($ing) => [
-                'name'     => $ing->name,
-                'icon'     => $ing->icon,
-                'quantity' => (int) ($ing->pivot->quantity ?? 1),
-            ])->values()->toArray();
-
-            if (empty($recipe->estimated_utility_value) || empty($recipe->fun_fact)) {
-                $materialsText = collect($baseMaterials)->pluck('name')->implode(', ');
-                $generated = app(GeminiService::class)->generateBlueprint(
-                    $recipe->name,
-                    $materialsText,
-                    $recipe->estimated_utility_value,
-                    $recipe->fun_fact
-                );
-                $recipe->update($generated);
-            }
-
-            $blueprint = [
-                'craft_name'              => $recipe->name,
-                'output_icon'             => $recipe->output_icon,
-                'base_materials'          => $baseMaterials,
-                'estimated_utility_value' => $recipe->estimated_utility_value,
-                'fun_fact'                => $recipe->fun_fact,
-                'eco_points'              => $recipe->eco_points,
-                'coin_reward'             => $recipe->coin_reward,
-            ];
-        }
+        // PBI-019 & PBI-021: Siapkan data Upcycling Blueprint (hanya untuk craft pertama kali)
+        $blueprint = $isFirstCraft ? $this->getOrGenerateBlueprint($recipe) : null;
 
         return [
             'success'              => true,
@@ -175,6 +146,59 @@ class CraftingService
                 'tool_name'   => $tool->name,
             ],
             'updated_inventory'    => $updatedInventory,
+        ];
+    }
+
+    /**
+     * PBI-021 (F-07): Ambil fakta unik & nilai guna resep dari cache DB,
+     * atau generate via Gemini API sekali saja lalu simpan ke DB.
+     */
+    public function getOrGenerateBlueprint(Recipe $recipe): array
+    {
+        $recipe->loadMissing('ingredients');
+        $baseMaterials = $recipe->ingredients->map(fn($ing) => [
+            'name'     => $ing->name,
+            'icon'     => $ing->icon,
+            'quantity' => (int) ($ing->pivot->quantity ?? 1),
+        ])->values()->toArray();
+
+        // AC 2: Jika sudah tersimpan di basis data, langsung kembalikan tanpa memanggil Gemini API
+        if (!empty($recipe->estimated_utility_value) && !empty($recipe->fun_fact)) {
+            return [
+                'craft_name'              => $recipe->name,
+                'output_icon'             => $recipe->output_icon,
+                'base_materials'          => $baseMaterials,
+                'estimated_utility_value' => $recipe->estimated_utility_value,
+                'fun_fact'                => $recipe->fun_fact,
+                'eco_points'              => $recipe->eco_points,
+                'coin_reward'             => $recipe->coin_reward,
+                'source'                  => 'database_cache',
+            ];
+        }
+
+        // AC 1: Belum ada di DB -> generate via Gemini API lalu simpan permanen ke DB
+        $materialsText = collect($baseMaterials)->pluck('name')->implode(', ');
+        $generated = app(GeminiService::class)->generateBlueprint(
+            $recipe->name,
+            $materialsText,
+            $recipe->estimated_utility_value,
+            $recipe->fun_fact
+        );
+
+        $recipe->update([
+            'estimated_utility_value' => $generated['estimated_utility_value'],
+            'fun_fact'                => $generated['fun_fact'],
+        ]);
+
+        return [
+            'craft_name'              => $recipe->name,
+            'output_icon'             => $recipe->output_icon,
+            'base_materials'          => $baseMaterials,
+            'estimated_utility_value' => $recipe->estimated_utility_value,
+            'fun_fact'                => $recipe->fun_fact,
+            'eco_points'              => $recipe->eco_points,
+            'coin_reward'             => $recipe->coin_reward,
+            'source'                  => 'gemini_api',
         ];
     }
 }

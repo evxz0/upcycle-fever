@@ -4,6 +4,8 @@ namespace App\Http\Controllers;
 
 use App\Models\InventoryItem;
 use App\Models\Recipe;
+use App\Services\Game\CraftingService;
+use Illuminate\Http\JsonResponse;
 use Illuminate\View\View;
 
 class BlueprintController extends Controller
@@ -27,5 +29,18 @@ class BlueprintController extends Controller
             : [];
 
         return view('blueprints.index', compact('recipes', 'unlockedRecipeIds'));
+    }
+
+    /**
+     * API Endpoint (PBI-021): Ambil fakta unik & blueprint resep dengan caching basis data.
+     */
+    public function apiFunFact(Recipe $recipe, CraftingService $craftingService): JsonResponse
+    {
+        $data = $craftingService->getOrGenerateBlueprint($recipe);
+
+        return response()->json([
+            'success' => true,
+            'data'    => $data,
+        ]);
     }
 }

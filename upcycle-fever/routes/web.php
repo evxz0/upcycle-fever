@@ -39,6 +39,7 @@ Route::prefix('api')->name('api.')->group(function () {
     Route::post('/workbench/validate', [MaterialController::class, 'apiValidateWorkbench'])->name('workbench.validate');
     Route::post('/workbench/craft', [CraftingController::class, 'apiCraft'])->name('workbench.craft');
     Route::get('/recipes', [CraftingController::class, 'apiRecipes'])->name('recipes.index');
+    Route::get('/blueprints/{recipe}/fun-fact', [BlueprintController::class, 'apiFunFact'])->name('blueprints.fun-fact');
     Route::get('/tools', [CraftingController::class, 'apiTools'])->name('tools.index');
 
     // Penyerahan Produk ke Pelanggan (PBI-006)
