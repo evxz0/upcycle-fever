@@ -460,6 +460,10 @@
     // F-05: State Kuis Pelanggan Spesial (PBI-013, PBI-014, PBI-015)
     specialCustomer: null,
     showQuizModal: false,
+
+    // F-06: State AI Eco-Trend & News Alert (PBI-016 & PBI-017)
+    activeEcoTrend: @js($activeEcoTrend ?? null),
+    showEcoTrendModal: @js(isset($activeEcoTrend) && $activeEcoTrend !== null),
     currentQuiz: null,
     quizAnswered: false,
     quizResult: null,
@@ -574,6 +578,57 @@
     recipeForCustomer(customer) {
         if (!customer) return null;
         return this.recipes.find(r => r.id === customer.recipe_id) || null;
+    },
+
+    // F-06: Helper Eco-Trend (PBI-016 & PBI-017)
+    formatTrendMultiplier(val) {
+        const num = parseFloat(val || 1);
+        return Number.isInteger(num) ? String(num) : String(num);
+    },
+
+    categoryMatchesTrend(matCat, targetCat) {
+        if (!matCat || !targetCat) return false;
+        const mat = String(matCat).toLowerCase().trim();
+        const target = String(targetCat).toLowerCase().trim();
+        if (mat === target || mat.includes(target) || target.includes(mat)) return true;
+        const aliases = {
+            plastik: ['plastik'],
+            kardus: ['kertas', 'karton', 'kardus'],
+            kertas: ['kertas', 'karton', 'kardus'],
+            kaleng: ['logam', 'kaleng', 'aluminium'],
+            logam: ['logam', 'kaleng', 'aluminium'],
+            kain: ['tekstil', 'kain', 'perca'],
+            tekstil: ['tekstil', 'kain', 'perca'],
+            kaca: ['kaca', 'beling']
+        };
+        for (const [key, list] of Object.entries(aliases)) {
+            if (target.includes(key) && list.some(a => mat.includes(a))) return true;
+        }
+        return false;
+    },
+
+    isOrderEcoTrend(customer) {
+        if (!this.activeEcoTrend || !this.activeEcoTrend.is_active || !customer) return false;
+        const ings = customer.ingredients && customer.ingredients.length
+            ? customer.ingredients
+            : (this.recipeForCustomer(customer)?.ingredients || []);
+        return ings.some(ing => this.categoryMatchesTrend(ing.category, this.activeEcoTrend.target_material_category));
+    },
+
+    async fetchActiveEcoTrend() {
+        try {
+            const res = await fetch('{{ route('api.game.eco-trend.active') }}', {
+                headers: { 'Accept': 'application/json' }
+            });
+            const data = await res.json();
+            if (data.success && data.data) {
+                this.activeEcoTrend = data.data;
+            }
+        } catch (e) {}
+    },
+
+    closeEcoTrendModal() {
+        this.showEcoTrendModal = false;
     },
 
     openHub(tab = 'recipes') {
@@ -1194,12 +1249,17 @@
     },
 
     init() {
+        if (!this.activeEcoTrend) {
+            this.fetchActiveEcoTrend().then(() => {
+                if (this.activeEcoTrend) this.showEcoTrendModal = true;
+            });
+        }
         const slowPatience = (this.activeBuff && this.activeBuff.code === 'eco_mania') || (this.upgrades.customer_care > 0);
         let tickCount = 0;
 
         this.stageTimerInterval = setInterval(() => {
             if (this.stageEnded) return;
-            if (this.showQuizModal) return;
+            if (this.showQuizModal || this.showEcoTrendModal) return;
             tickCount++;
 
             if (this.stageTimeRemaining > 0) {
@@ -1282,6 +1342,17 @@
                     <button @click="openHub('campaign')" class="hidden lg:flex items-center gap-1 bg-amber-100 border-2 border-amber-400 text-amber-900 px-2.5 py-1 rounded-full text-[11px] font-extrabold shadow">
                         <span x-text="activeBuff.icon">⚡</span>
                         <span x-text="activeBuff.title"></span>
+                    </button>
+                </template>
+
+                <template x-if="activeEcoTrend">
+                    <button type="button"
+                            @click="showEcoTrendModal = true"
+                            data-testid="eco-trend-hud-pill"
+                            class="hidden md:flex items-center gap-1 bg-emerald-100 hover:bg-emerald-200 border-2 border-emerald-400 text-emerald-900 px-2.5 py-1 rounded-full text-[11px] font-extrabold shadow transition cursor-pointer"
+                            :title="activeEcoTrend.title">
+                        <span>📰</span>
+                        <span x-text="`${formatTrendMultiplier(activeEcoTrend.multiplier)}x ${activeEcoTrend.target_material_category}`"></span>
                     </button>
                 </template>
             </div>
@@ -1439,6 +1510,17 @@
                                             <span class="font-display font-extrabold text-xs text-[#472b16] leading-tight line-clamp-2" x-text="customer.recipe_name"></span>
                                         </div>
 
+                                        {{-- PBI-017: Badge Bonus Eco-Trend jika bahan pesanan sesuai tren aktif --}}
+                                        <template x-if="isOrderEcoTrend(customer)">
+                                            <div class="mt-1">
+                                                <span data-testid="eco-trend-order-badge"
+                                                      class="inline-flex items-center gap-1 bg-gradient-to-r from-emerald-500 to-teal-600 text-white text-[9px] font-black px-2 py-0.5 rounded-full shadow-sm border border-emerald-200">
+                                                    <span>⚡</span>
+                                                    <span x-text="`${formatTrendMultiplier(activeEcoTrend.multiplier)}x Eco-Trend Bonus`"></span>
+                                                </span>
+                                            </div>
+                                        </template>
+
                                         {{-- Formula Resep Ringkas (Bahan + Alat) --}}
                                         <div class="mt-1.5 flex flex-wrap items-center gap-1">
                                             <template x-for="ing in (customer.ingredients || (recipeForCustomer(customer)?.ingredients || []))" :key="ing.id">
@@ -1459,8 +1541,9 @@
 
                                     {{-- Reward Baris Bawah / Tombol Saji Cepat --}}
                                     <div class="mt-1.5 pt-1 border-t border-amber-900/10 flex items-center justify-between gap-1">
-                                        <span class="text-[10px] font-black text-amber-800">
-                                            🪙 <span x-text="customer.coin_reward || recipeForCustomer(customer)?.coin_reward || 50"></span>
+                                        <span class="text-[10px] font-black"
+                                              :class="isOrderEcoTrend(customer) ? 'text-emerald-700' : 'text-amber-800'">
+                                            🪙 <span x-text="isOrderEcoTrend(customer) ? Math.round((customer.coin_reward || recipeForCustomer(customer)?.coin_reward || 50) * activeEcoTrend.multiplier) : (customer.coin_reward || recipeForCustomer(customer)?.coin_reward || 50)"></span>
                                         </span>
                                         <template x-if="matchingPlateIndex(customer) !== -1">
                                             <span class="bg-emerald-500 text-white text-[9px] font-black px-2 py-0.5 rounded-full animate-bounce">
@@ -2177,6 +2260,8 @@
             </button>
         </div>
     </div>
+
+    @include('game.partials.eco-trend-modal')
 
 </div>
 @endsection

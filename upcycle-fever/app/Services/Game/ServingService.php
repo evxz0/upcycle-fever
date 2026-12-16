@@ -63,6 +63,7 @@ class ServingService
             'ingredients'        => $o->recipe ? $o->recipe->ingredients->map(fn($ing) => [
                 'id'       => $ing->id,
                 'name'     => $ing->name,
+                'category' => $ing->category,
                 'icon'     => $ing->icon,
                 'quantity' => (int) ($ing->pivot->quantity ?? 1),
             ])->values()->toArray() : [],
@@ -316,8 +317,9 @@ class ServingService
                 );
             }
 
-            // Tandai pesanan selesai & hitung imbalan termasuk Speed Bonus (>70%)
+            // Tandai pesanan selesai & hitung imbalan termasuk Speed Bonus (>70%) & Eco-Trend Multiplier (PBI-017)
             $reward = $this->calculatePatienceReward($order->recipe, $effectivePatience, $order->patience_max);
+            $reward = app(EcoTrendService::class)->applyMultiplierToReward($reward, $order->recipe);
 
             $order->update([
                 'status'             => 'completed',
@@ -356,13 +358,17 @@ class ServingService
             $bonusLabel = $reward['speed_bonus_awarded']
                 ? " +Speed Bonus! (+{$reward['bonus_coins']} Koin, +{$reward['bonus_score']} Skor)"
                 : '';
+            $trendLabel = !empty($reward['eco_trend_applied'])
+                ? " ⚡ {$reward['eco_trend_multiplier']}x Eco-Trend Bonus!"
+                : '';
 
             return [
-                'success'      => true,
-                'speed_bonus'  => $reward['speed_bonus_awarded'],
-                'message'      => "Pesanan {$order->recipe->name} berhasil diserahkan ke {$order->customer_name}!{$bonusLabel}",
-                'reward'       => $reward,
-                'new_customer' => $newOrder ? $this->formatOrder($newOrder) : null,
+                'success'           => true,
+                'speed_bonus'       => $reward['speed_bonus_awarded'],
+                'eco_trend_applied' => !empty($reward['eco_trend_applied']),
+                'message'           => "Pesanan {$order->recipe->name} berhasil diserahkan ke {$order->customer_name}!{$bonusLabel}{$trendLabel}",
+                'reward'            => $reward,
+                'new_customer'      => $newOrder ? $this->formatOrder($newOrder) : null,
             ];
         });
     }

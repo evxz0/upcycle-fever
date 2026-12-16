@@ -32,10 +32,13 @@ class StageController extends Controller
             $validated['spawn_interval_seconds'] ?? StageService::DEFAULT_SPAWN_INTERVAL
         );
 
+        $ecoTrendService = app(\App\Services\Game\EcoTrendService::class);
+
         return response()->json([
             'success'   => true,
             'stage'     => $this->stageService->formatStageState($stage),
             'customers' => $this->servingService->getStageCustomers($stage),
+            'eco_trend' => $ecoTrendService->formatTrend($ecoTrendService->getActiveTrend()),
         ]);
     }
 

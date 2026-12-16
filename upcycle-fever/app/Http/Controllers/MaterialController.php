@@ -84,8 +84,11 @@ class MaterialController extends Controller
         $stage      = $stageSvc->formatStageState($stageModel);
         $customers  = $servingSvc->getStageCustomers($stageModel);
         $user       = auth()->user();
+        $activeEcoTrend = app(\App\Services\Game\EcoTrendService::class)->formatTrend(
+            app(\App\Services\Game\EcoTrendService::class)->getActiveTrend()
+        );
 
-        return view('game.workbench', compact('inventory', 'tools', 'recipes', 'customers', 'stage', 'user'));
+        return view('game.workbench', compact('inventory', 'tools', 'recipes', 'customers', 'stage', 'user', 'activeEcoTrend'));
     }
 
     /**

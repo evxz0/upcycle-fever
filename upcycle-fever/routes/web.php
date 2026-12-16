@@ -12,6 +12,7 @@ use App\Http\Controllers\AchievementController;
 use App\Http\Controllers\LeaderboardController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\InventoryController;
+use App\Http\Controllers\EcoTrendController;
 use Illuminate\Support\Facades\Route;
 
 // Home
@@ -65,6 +66,9 @@ Route::prefix('api')->name('api.')->group(function () {
     Route::get('/game/quiz/question', [QuizController::class, 'apiGetQuestion'])->name('game.quiz.question');
     Route::post('/game/quiz/answer', [QuizController::class, 'apiSubmitAnswer'])->name('game.quiz.answer');
     Route::get('/game/quiz/config', [QuizController::class, 'apiGetConfig'])->name('game.quiz.config');
+
+    // F-06: AI Eco-Trend & News Alert (PBI-016 & PBI-017)
+    Route::get('/game/eco-trend/active', [EcoTrendController::class, 'apiActive'])->name('game.eco-trend.active');
 
     // PBI-028: Papan Peringkat Global Publik (tanpa login, tanpa data pribadi)
     Route::get('/leaderboard', [LeaderboardController::class, 'apiIndex'])->name('leaderboard.index');

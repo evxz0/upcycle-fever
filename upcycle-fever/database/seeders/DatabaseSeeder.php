@@ -21,6 +21,7 @@ class DatabaseSeeder extends Seeder
             ToolSeeder::class,
             RecipeSeeder::class,
             AchievementSeeder::class,
+            EcoTrendSeeder::class,
         ]);
     }
 }
