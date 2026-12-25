@@ -126,39 +126,39 @@
 
     @unless($isFullGame)
         <nav x-data="{ mobileMenuOpen: false }" class="sticky top-0 z-40 bg-gradient-to-r from-[#17796f] via-[#1f937e] to-[#26a678] text-white px-4 sm:px-6 py-2.5 shadow-[0_4px_0_#0f544d,0_8px_20px_rgba(0,0,0,0.12)] border-b-2 border-[#6ee7b7]/40">
-            <div class="max-w-7xl mx-auto flex items-center justify-between gap-3">
-                <div class="flex items-center gap-3 xl:gap-4 min-w-0">
-                    <a href="{{ route('home') }}" class="font-display font-extrabold text-xl xl:text-2xl tracking-wide flex items-center gap-2 whitespace-nowrap shrink-0 drop-shadow-[0_2px_0_rgba(0,0,0,0.25)] hover:scale-[1.02] transition">
-                        <span class="w-9 h-9 rounded-xl bg-amber-300 border-2 border-white shadow-[0_3px_0_#b57400] grid place-items-center text-xl shrink-0">🌿</span>
+            <div class="max-w-7xl mx-auto flex items-center justify-between gap-2 xl:gap-3">
+                <div class="flex items-center gap-2 xl:gap-3 min-w-0 flex-1">
+                    <a href="{{ route('home') }}" class="font-display font-extrabold text-lg xl:text-xl tracking-wide flex items-center gap-2 whitespace-nowrap shrink-0 drop-shadow-[0_2px_0_rgba(0,0,0,0.25)] hover:scale-[1.02] transition">
+                        <span class="w-8 h-8 xl:w-9 xl:h-9 rounded-xl bg-amber-300 border-2 border-white shadow-[0_3px_0_#b57400] grid place-items-center text-lg xl:text-xl shrink-0">🌿</span>
                         <span>Upcycle Fever</span>
                         <span class="hidden 2xl:inline-block text-[10px] font-body font-extrabold uppercase tracking-wider bg-emerald-950/40 text-amber-200 border border-amber-300/40 px-2 py-0.5 rounded-full whitespace-nowrap shrink-0">SDG 12</span>
                     </a>
 
-                    <div class="hidden lg:flex items-center gap-1.5 text-xs xl:text-[13px] font-bold">
-                        <a href="{{ route('game.workbench') }}" class="px-3 py-1.5 rounded-full transition inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 {{ request()->routeIs('game.workbench') ? 'bg-white text-emerald-900 shadow-[0_3px_0_rgba(0,0,0,0.18)]' : 'bg-white/15 hover:bg-white/25 text-white' }}">
+                    <div class="hidden lg:flex items-center gap-1 text-xs font-bold min-w-0 overflow-x-auto py-0.5">
+                        <a href="{{ route('game.workbench') }}" class="px-2.5 py-1.5 rounded-full transition inline-flex items-center gap-1 whitespace-nowrap shrink-0 {{ request()->routeIs('game.workbench') ? 'bg-white text-emerald-900 shadow-[0_3px_0_rgba(0,0,0,0.18)]' : 'bg-white/15 hover:bg-white/25 text-white' }}">
                             <span>🛠️</span><span>Main Studio</span>
                         </a>
-                        <a href="{{ route('inventory.warehouse') }}" class="px-3 py-1.5 rounded-full transition inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 {{ request()->routeIs('inventory.warehouse') ? 'bg-white text-emerald-900 shadow-[0_3px_0_rgba(0,0,0,0.18)]' : 'bg-white/15 hover:bg-white/25 text-white' }}">
+                        <a href="{{ route('inventory.warehouse') }}" class="px-2.5 py-1.5 rounded-full transition inline-flex items-center gap-1 whitespace-nowrap shrink-0 {{ request()->routeIs('inventory.warehouse') ? 'bg-white text-emerald-900 shadow-[0_3px_0_rgba(0,0,0,0.18)]' : 'bg-white/15 hover:bg-white/25 text-white' }}">
                             <span>♻️</span><span>Gudang Pilah</span>
                         </a>
-                        <a href="{{ route('materials.index') }}" class="px-3 py-1.5 rounded-full transition inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 {{ request()->routeIs('materials.*') ? 'bg-white text-emerald-900 shadow-[0_3px_0_rgba(0,0,0,0.18)]' : 'bg-white/15 hover:bg-white/25 text-white' }}">
+                        <a href="{{ route('materials.index') }}" class="px-2.5 py-1.5 rounded-full transition inline-flex items-center gap-1 whitespace-nowrap shrink-0 {{ request()->routeIs('materials.*') ? 'bg-white text-emerald-900 shadow-[0_3px_0_rgba(0,0,0,0.18)]' : 'bg-white/15 hover:bg-white/25 text-white' }}">
                             <span>📖</span><span>Ensiklopedia</span>
                         </a>
-                        <a href="{{ route('blueprints.index') }}" class="px-3 py-1.5 rounded-full transition inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 {{ request()->routeIs('blueprints.*') ? 'bg-white text-emerald-900 shadow-[0_3px_0_rgba(0,0,0,0.18)]' : 'bg-white/15 hover:bg-white/25 text-white' }}">
+                        <a href="{{ route('blueprints.index') }}" class="px-2.5 py-1.5 rounded-full transition inline-flex items-center gap-1 whitespace-nowrap shrink-0 {{ request()->routeIs('blueprints.*') ? 'bg-white text-emerald-900 shadow-[0_3px_0_rgba(0,0,0,0.18)]' : 'bg-white/15 hover:bg-white/25 text-white' }}">
                             <span>📘</span><span>Blueprint</span>
                         </a>
-                        <a href="{{ route('leaderboard.index') }}" class="px-3 py-1.5 rounded-full transition inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 {{ request()->routeIs('leaderboard.*') ? 'bg-white text-emerald-900 shadow-[0_3px_0_rgba(0,0,0,0.18)]' : 'bg-white/15 hover:bg-white/25 text-white' }}">
+                        <a href="{{ route('leaderboard.index') }}" class="px-2.5 py-1.5 rounded-full transition inline-flex items-center gap-1 whitespace-nowrap shrink-0 {{ request()->routeIs('leaderboard.*') ? 'bg-white text-emerald-900 shadow-[0_3px_0_rgba(0,0,0,0.18)]' : 'bg-white/15 hover:bg-white/25 text-white' }}">
                             <span>🏅</span><span>Peringkat</span>
                         </a>
                         @auth
-                            <a href="{{ route('achievements.index') }}" class="px-3 py-1.5 rounded-full transition inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 {{ request()->routeIs('achievements.*') ? 'bg-white text-emerald-900 shadow-[0_3px_0_rgba(0,0,0,0.18)]' : 'bg-white/15 hover:bg-white/25 text-white' }}">
+                            <a href="{{ route('achievements.index') }}" class="px-2.5 py-1.5 rounded-full transition inline-flex items-center gap-1 whitespace-nowrap shrink-0 {{ request()->routeIs('achievements.*') ? 'bg-white text-emerald-900 shadow-[0_3px_0_rgba(0,0,0,0.18)]' : 'bg-white/15 hover:bg-white/25 text-white' }}">
                                 <span>🏆</span><span>Lencana</span>
                             </a>
                         @endauth
                     </div>
                 </div>
 
-                <div class="flex items-center gap-2 text-xs font-bold shrink-0">
+                <div class="flex items-center gap-1.5 xl:gap-2 text-xs font-bold shrink-0">
                     @auth
                         @if(!auth()->user()->isAdmin())
                             <div class="hidden xl:flex items-center gap-2 bg-[#fff8e7] text-[#472b16] px-3 py-1 rounded-full border-2 border-amber-300 shadow-[0_3px_0_rgba(0,0,0,0.18)] text-xs font-extrabold whitespace-nowrap shrink-0">

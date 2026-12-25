@@ -8,11 +8,13 @@ use App\Models\Material;
 use App\Models\Recipe;
 use App\Models\StageSession;
 use App\Models\User;
+use Database\Seeders\EcoTrendFallbackSeeder;
 use Database\Seeders\EcoTrendSeeder;
 use Database\Seeders\MaterialSeeder;
 use Database\Seeders\RecipeSeeder;
 use Database\Seeders\ToolSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Http;
 use Tests\TestCase;
 
 class EcoTrendTest extends TestCase
@@ -180,5 +182,87 @@ class EcoTrendTest extends TestCase
                     'eco_trend_applied' => false,
                 ],
             ]);
+    }
+
+    public function test_refresh_endpoint_saves_gemini_ai_trend_and_deactivates_old_trends(): void
+    {
+        config(['services.gemini.key' => 'test-gemini-key']);
+
+        Http::fake([
+            'generativelanguage.googleapis.com/*' => Http::response([
+                'candidates' => [[
+                    'content' => [
+                        'parts' => [[
+                            'text' => json_encode([
+                                'title'                    => 'Gelombang Daur Ulang Kaleng Nusantara!',
+                                'description'              => 'Kaleng aluminium dapat didaur ulang berkali-kali dengan hemat energi 95%.',
+                                'target_material_category' => 'Logam',
+                                'multiplier'               => 2.25,
+                            ]),
+                        ]],
+                    ],
+                ]],
+            ], 200),
+        ]);
+
+        $response = $this->postJson(route('api.eco-trends.refresh'));
+
+        $response->assertStatus(200)
+            ->assertJson([
+                'success'       => true,
+                'source'        => 'gemini_ai',
+                'fallback_used' => false,
+                'data'          => [
+                    'title'                    => 'Gelombang Daur Ulang Kaleng Nusantara!',
+                    'target_material_category' => 'Logam',
+                    'multiplier'               => 2.25,
+                    'source'                   => 'gemini_ai',
+                    'source_label'             => 'AI Generated',
+                    'is_active'                => true,
+                ],
+            ]);
+
+        $this->assertSame(1, EcoTrend::active()->count());
+        $this->assertDatabaseHas('eco_trends', [
+            'title'     => 'Gelombang Daur Ulang Kaleng Nusantara!',
+            'source'    => 'gemini_ai',
+            'is_active' => true,
+        ]);
+    }
+
+    public function test_refresh_endpoint_falls_back_gracefully_on_gemini_quota_exceeded(): void
+    {
+        $this->seed(EcoTrendFallbackSeeder::class);
+        config(['services.gemini.key' => 'test-gemini-key']);
+
+        Http::fake([
+            'generativelanguage.googleapis.com/*' => Http::response(['error' => ['message' => 'Quota exceeded']], 429),
+        ]);
+
+        $response = $this->postJson(route('api.eco-trends.refresh'));
+
+        $response->assertStatus(200)
+            ->assertJson([
+                'success'       => true,
+                'source'        => 'fallback',
+                'fallback_used' => true,
+                'data'          => [
+                    'source'       => 'fallback',
+                    'source_label' => 'Edukasi Kurasi',
+                    'is_active'    => true,
+                ],
+            ]);
+
+        $this->assertSame(1, EcoTrend::active()->count());
+    }
+
+    public function test_ecotrend_refresh_artisan_command_succeeds_with_fallback(): void
+    {
+        config(['services.gemini.key' => '']);
+
+        $this->artisan('ecotrend:refresh')
+            ->assertExitCode(0);
+
+        $this->assertSame(1, EcoTrend::active()->count());
     }
 }

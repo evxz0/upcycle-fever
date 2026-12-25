@@ -67,8 +67,9 @@ Route::prefix('api')->name('api.')->group(function () {
     Route::post('/game/quiz/answer', [QuizController::class, 'apiSubmitAnswer'])->name('game.quiz.answer');
     Route::get('/game/quiz/config', [QuizController::class, 'apiGetConfig'])->name('game.quiz.config');
 
-    // F-06: AI Eco-Trend & News Alert (PBI-016 & PBI-017)
+    // F-06: AI Eco-Trend & News Alert (PBI-016, PBI-017, PBI-018)
     Route::get('/game/eco-trend/active', [EcoTrendController::class, 'apiActive'])->name('game.eco-trend.active');
+    Route::post('/eco-trends/refresh', [EcoTrendController::class, 'apiRefresh'])->name('eco-trends.refresh');
 
     // PBI-028: Papan Peringkat Global Publik (tanpa login, tanpa data pribadi)
     Route::get('/leaderboard', [LeaderboardController::class, 'apiIndex'])->name('leaderboard.index');

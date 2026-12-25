@@ -16,6 +16,7 @@ class EcoTrend extends Model
         'target_material_category',
         'multiplier',
         'is_active',
+        'source',
     ];
 
     protected function casts(): array
@@ -29,5 +30,15 @@ class EcoTrend extends Model
     public function scopeActive(Builder $query): Builder
     {
         return $query->where('is_active', true);
+    }
+
+    public function scopeFallback(Builder $query): Builder
+    {
+        return $query->where('source', 'fallback');
+    }
+
+    public function isAiGenerated(): bool
+    {
+        return $this->source === 'gemini_ai';
     }
 }

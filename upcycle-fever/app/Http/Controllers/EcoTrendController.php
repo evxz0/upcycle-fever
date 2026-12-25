@@ -23,4 +23,20 @@ class EcoTrendController extends Controller
             'data'    => $this->ecoTrendService->formatTrend($trend),
         ]);
     }
+
+    /**
+     * POST /api/eco-trends/refresh — Pemicu pembaruan narasi Eco-Trend via Gemini API / Fallback (PBI-018).
+     */
+    public function apiRefresh(): JsonResponse
+    {
+        $result = $this->ecoTrendService->refreshWeeklyTrend();
+
+        return response()->json([
+            'success'       => $result['success'],
+            'source'        => $result['source'],
+            'fallback_used' => $result['fallback_used'],
+            'reason'        => $result['reason'],
+            'data'          => $result['trend'],
+        ], $result['success'] ? 200 : 500);
+    }
 }

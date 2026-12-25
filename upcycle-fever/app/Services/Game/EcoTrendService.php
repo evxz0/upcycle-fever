@@ -4,10 +4,18 @@ namespace App\Services\Game;
 
 use App\Models\EcoTrend;
 use App\Models\Recipe;
+use Database\Seeders\EcoTrendFallbackSeeder;
 use Database\Seeders\EcoTrendSeeder;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Log;
 
 class EcoTrendService
 {
+    private const GEMINI_API_URL = 'https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent';
+    private const TIMEOUT_SECONDS = 5;
+    private const VALID_CATEGORIES = ['Plastik', 'Kertas/Karton', 'Logam', 'Tekstil', 'Kaca'];
+
     /**
      * Alias kategori agar pencocokan tetap akurat baik memakai nama pendek (kardus/kaleng/kain)
      * maupun nama kategori master data (Kertas/Karton, Logam, Tekstil, Plastik, Kaca).
@@ -25,12 +33,13 @@ class EcoTrendService
 
     /**
      * Ambil satu tren lingkungan mingguan yang sedang aktif.
-     * Jika tabel eco_trends masih kosong, otomatis isi data awal dari EcoTrendSeeder.
+     * Jika tabel eco_trends masih kosong, otomatis isi data awal dari seeder.
      */
     public function getActiveTrend(): ?EcoTrend
     {
         if (EcoTrend::count() === 0) {
             (new EcoTrendSeeder())->run();
+            (new EcoTrendFallbackSeeder())->run();
         }
 
         return EcoTrend::active()->latest('id')->first();
@@ -45,6 +54,8 @@ class EcoTrendService
             return null;
         }
 
+        $source = $trend->source ?? 'fallback';
+
         return [
             'id'                       => $trend->id,
             'title'                    => $trend->title,
@@ -52,7 +63,167 @@ class EcoTrendService
             'target_material_category' => $trend->target_material_category,
             'multiplier'               => (float) $trend->multiplier,
             'is_active'                => (bool) $trend->is_active,
+            'source'                   => $source,
+            'source_label'             => $source === 'gemini_ai' ? 'AI Generated' : 'Edukasi Kurasi',
+            'updated_at'               => $trend->updated_at?->toIso8601String(),
         ];
+    }
+
+    /**
+     * PBI-018: Perbarui narasi tren lingkungan mingguan via Gemini API,
+     * dengan mekanisme fallback otomatis ke database kurasi resmi jika API gagal/kosong/timeout.
+     */
+    public function refreshWeeklyTrend(): array
+    {
+        $apiKey = (string) config('services.gemini.key', '');
+
+        if (trim($apiKey) === '') {
+            Log::info('EcoTrendService: GEMINI_API_KEY kosong, beralih ke fallback resmi.');
+            return $this->activateFallbackTrend('GEMINI_API_KEY kosong');
+        }
+
+        $categoriesJson = json_encode(self::VALID_CATEGORIES);
+        $prompt = <<<PROMPT
+Kamu adalah AI Eco-Trend Analyst untuk game edukasi Upcycle Fever (tema ekonomi sirkular dan UN SDG 12 Target 12.5).
+Buat 1 pengumuman tren berita lingkungan mingguan yang segar, edukatif, dan menarik dalam Bahasa Indonesia.
+
+Pilih tepat SATU kategori bahan limbah target dari daftar ini:
+{$categoriesJson}
+
+Balas HANYA dengan JSON valid (tanpa markdown, tanpa blok kode, tanpa penjelasan tambahan) dengan format persis:
+{
+  "title": "<tajuk berita singkat daur ulang, maksimal 8 kata>",
+  "description": "<deskripsi isu lingkungan & ajakan upcycling 1-2 kalimat dalam Bahasa Indonesia>",
+  "target_material_category": "<salah satu dari: Plastik | Kertas/Karton | Logam | Tekstil | Kaca>",
+  "multiplier": <angka desimal antara 1.5 dan 2.5, misal 2.0>
+}
+PROMPT;
+
+        try {
+            $response = Http::timeout(self::TIMEOUT_SECONDS)
+                ->post(self::GEMINI_API_URL . '?key=' . $apiKey, [
+                    'contents'         => [['parts' => [['text' => $prompt]]]],
+                    'generationConfig' => [
+                        'temperature'     => 0.85,
+                        'maxOutputTokens' => 512,
+                    ],
+                ]);
+
+            if (!$response->successful()) {
+                Log::warning('EcoTrendService: Gemini API merespons non-2xx, menggunakan fallback.', [
+                    'status' => $response->status(),
+                ]);
+                return $this->activateFallbackTrend("HTTP {$response->status()} dari Gemini API");
+            }
+
+            $rawText = (string) $response->json('candidates.0.content.parts.0.text', '');
+            $cleanJson = preg_replace('/```json\s*|\s*```/i', '', trim($rawText));
+            $parsed = json_decode($cleanJson, true);
+
+            if (json_last_error() !== JSON_ERROR_NONE || !$this->isValidGeneratedTrend($parsed)) {
+                Log::warning('EcoTrendService: Format JSON Gemini tidak valid, menggunakan fallback.', [
+                    'raw' => substr($rawText, 0, 300),
+                ]);
+                return $this->activateFallbackTrend('Format JSON dari Gemini API tidak valid');
+            }
+
+            $normalizedCategory = $this->normalizeCategory((string) $parsed['target_material_category']);
+            $multiplier = max(1.25, min(3.0, round((float) $parsed['multiplier'], 2)));
+
+            $newTrend = DB::transaction(function () use ($parsed, $normalizedCategory, $multiplier) {
+                EcoTrend::query()->update(['is_active' => false]);
+
+                return EcoTrend::create([
+                    'title'                    => trim((string) $parsed['title']),
+                    'description'              => trim((string) $parsed['description']),
+                    'target_material_category' => $normalizedCategory,
+                    'multiplier'               => $multiplier,
+                    'is_active'                => true,
+                    'source'                   => 'gemini_ai',
+                ]);
+            });
+
+            Log::info('EcoTrendService: Berhasil memperbarui tren via Gemini AI.', ['trend_id' => $newTrend->id]);
+
+            return [
+                'success'       => true,
+                'source'        => 'gemini_ai',
+                'fallback_used' => false,
+                'reason'        => null,
+                'trend'         => $this->formatTrend($newTrend),
+            ];
+        } catch (\Throwable $e) {
+            Log::warning('EcoTrendService: Exception saat memanggil Gemini API, menggunakan fallback.', [
+                'error' => $e->getMessage(),
+            ]);
+            return $this->activateFallbackTrend($e->getMessage());
+        }
+    }
+
+    /**
+     * Aktifkan salah satu narasi fallback resmi dari database secara rotasi.
+     */
+    public function activateFallbackTrend(?string $reason = null): array
+    {
+        if (EcoTrend::fallback()->count() === 0) {
+            (new EcoTrendFallbackSeeder())->run();
+        }
+
+        $currentActiveId = EcoTrend::active()->value('id');
+
+        $candidate = EcoTrend::fallback()
+            ->when($currentActiveId, fn($q) => $q->where('id', '!=', $currentActiveId))
+            ->inRandomOrder()
+            ->first()
+            ?? EcoTrend::fallback()->inRandomOrder()->first();
+
+        if (!$candidate) {
+            return [
+                'success'       => false,
+                'source'        => 'fallback',
+                'fallback_used' => true,
+                'reason'        => $reason ?? 'Tidak ada data fallback tersedia.',
+                'trend'         => null,
+            ];
+        }
+
+        $activated = DB::transaction(function () use ($candidate) {
+            EcoTrend::query()->update(['is_active' => false]);
+            $candidate->update(['is_active' => true]);
+            return $candidate->fresh();
+        });
+
+        return [
+            'success'       => true,
+            'source'        => 'fallback',
+            'fallback_used' => true,
+            'reason'        => $reason,
+            'trend'         => $this->formatTrend($activated),
+        ];
+    }
+
+    protected function isValidGeneratedTrend(mixed $data): bool
+    {
+        if (!is_array($data)) {
+            return false;
+        }
+
+        return !empty($data['title'])
+            && !empty($data['description'])
+            && !empty($data['target_material_category'])
+            && isset($data['multiplier'])
+            && is_numeric($data['multiplier']);
+    }
+
+    protected function normalizeCategory(string $rawCategory): string
+    {
+        foreach (self::VALID_CATEGORIES as $valid) {
+            if ($this->categoryMatches($valid, $rawCategory)) {
+                return $valid;
+            }
+        }
+
+        return 'Plastik';
     }
 
     /**

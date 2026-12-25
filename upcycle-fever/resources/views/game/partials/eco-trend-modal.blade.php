@@ -14,9 +14,19 @@
                     📰
                 </div>
                 <div>
-                    <span class="inline-flex items-center gap-1 text-[10px] font-black uppercase tracking-wider bg-emerald-100 text-emerald-800 border border-emerald-300 px-2.5 py-0.5 rounded-full">
-                        <span>🌍</span> AI Eco-Trend & News Alert
-                    </span>
+                    <div class="flex flex-wrap items-center gap-1.5">
+                        <span class="inline-flex items-center gap-1 text-[10px] font-black uppercase tracking-wider bg-emerald-100 text-emerald-800 border border-emerald-300 px-2.5 py-0.5 rounded-full">
+                            <span>🌍</span> AI Eco-Trend & News Alert
+                        </span>
+                        <span data-testid="eco-trend-source-badge"
+                              class="inline-flex items-center gap-1 text-[10px] font-black px-2 py-0.5 rounded-full border"
+                              :class="activeEcoTrend && activeEcoTrend.source === 'gemini_ai'
+                                  ? 'bg-indigo-100 text-indigo-800 border-indigo-300'
+                                  : 'bg-amber-100 text-amber-900 border-amber-300'">
+                            <span x-text="activeEcoTrend && activeEcoTrend.source === 'gemini_ai' ? '🤖' : '📚'"></span>
+                            <span x-text="activeEcoTrend && activeEcoTrend.source_label ? activeEcoTrend.source_label : 'Edukasi Kurasi'"></span>
+                        </span>
+                    </div>
                     <h3 class="font-display font-extrabold text-lg sm:text-xl text-[#472b16] mt-1 leading-tight"
                         x-text="activeEcoTrend ? activeEcoTrend.title : ''"></h3>
                 </div>

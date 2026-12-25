@@ -22,6 +22,7 @@ class DatabaseSeeder extends Seeder
             RecipeSeeder::class,
             AchievementSeeder::class,
             EcoTrendSeeder::class,
+            EcoTrendFallbackSeeder::class,
         ]);
     }
 }
