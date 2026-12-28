@@ -13,6 +13,7 @@ use App\Http\Controllers\LeaderboardController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\InventoryController;
 use App\Http\Controllers\EcoTrendController;
+use App\Http\Controllers\ToolShopController;
 use Illuminate\Support\Facades\Route;
 
 // Home
@@ -31,6 +32,9 @@ Route::get('/blueprints', [BlueprintController::class, 'index'])->name('blueprin
 Route::get('/inventory/warehouse', [InventoryController::class, 'index'])->name('inventory.warehouse');
 Route::post('/inventory/sort', [InventoryController::class, 'apiSortAndAdd'])->name('inventory.sort');
 
+// F-09: Katalog Tool Shop (PBI-025)
+Route::get('/tool-shop', [ToolShopController::class, 'index'])->name('tool-shop.index');
+
 // Meja Kerja (Workbench Crafting) (PBI-004 & PBI-005)
 Route::get('/game/workbench', [MaterialController::class, 'workbench'])->name('game.workbench');
 
@@ -46,6 +50,8 @@ Route::prefix('api')->name('api.')->group(function () {
     Route::get('/recipes', [CraftingController::class, 'apiRecipes'])->name('recipes.index');
     Route::get('/blueprints/{recipe}/fun-fact', [BlueprintController::class, 'apiFunFact'])->name('blueprints.fun-fact');
     Route::get('/tools', [CraftingController::class, 'apiTools'])->name('tools.index');
+    Route::get('/tool-shop', [ToolShopController::class, 'apiIndex'])->name('tool-shop.index');
+    Route::get('/tool-shop/recipes', [ToolShopController::class, 'apiRecipes'])->name('tool-shop.recipes');
 
     // Penyerahan Produk ke Pelanggan (PBI-006)
     Route::get('/game/customers', [ServingController::class, 'apiCustomers'])->name('game.customers');
@@ -74,10 +80,12 @@ Route::prefix('api')->name('api.')->group(function () {
     // PBI-028: Papan Peringkat Global Publik (tanpa login, tanpa data pribadi)
     Route::get('/leaderboard', [LeaderboardController::class, 'apiIndex'])->name('leaderboard.index');
 
-    // F-01 & PBI-029: Endpoint API yang wajib login
+    // F-01, F-09 (PBI-026) & PBI-029: Endpoint API yang wajib login
     Route::middleware('auth')->group(function () {
         Route::put('/profile', [ProfileController::class, 'update'])->name('profile.update.api');
         Route::get('/achievements', [AchievementController::class, 'apiIndex'])->name('achievements.index');
+        Route::post('/tool-shop/upgrade', [ToolShopController::class, 'apiUpgrade'])->name('tool-shop.upgrade');
+        Route::post('/tool-shop/recipes/unlock', [ToolShopController::class, 'apiUnlockRecipe'])->name('tool-shop.recipes.unlock');
     });
 });
 

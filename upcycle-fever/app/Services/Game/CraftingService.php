@@ -6,6 +6,7 @@ use App\Models\InventoryItem;
 use App\Models\Material;
 use App\Models\Recipe;
 use App\Models\Tool;
+use App\Models\UserTool;
 use App\Services\Ai\GeminiService;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
@@ -21,9 +22,11 @@ class CraftingService
         return Tool::all();
     }
 
-    public function getRecipes(): Collection
+    public function getRecipes(?int $userId = null): Collection
     {
-        return Recipe::with(['tool', 'ingredients'])->get();
+        return Recipe::with(['tool', 'ingredients'])
+            ->availableForUser($userId)
+            ->get();
     }
 
     /**
@@ -79,6 +82,15 @@ class CraftingService
             ];
         }
 
+        // PBI-027: Pastikan pemain tidak dapat merakit resep tingkat lanjut yang masih terkunci
+        if (!$recipe->isUnlockedForUser($userId)) {
+            return [
+                'success' => false,
+                'code'    => 'RECIPE_LOCKED',
+                'message' => "Resep {$recipe->name} masih terkunci! Buka cetak birunya di Tool Shop terlebih dahulu.",
+            ];
+        }
+
         $isFirstCraft = false;
 
         // PBI-009 AC 1 & AC 2: Validasi stok dan transaksi atomik untuk pengguna terdaftar
@@ -128,6 +140,19 @@ class CraftingService
         // Ambil stok inventaris terkini untuk pembaruan reaktif frontend tanpa reload penuh
         $updatedInventory = $this->inventoryService->getUserInventory($userId);
 
+        // Hitung efisiensi durasi kerja berdasarkan level alat pemain saat ini (PBI-026)
+        $toolLevel = 1;
+        if ($userId) {
+            $storedLevel = UserTool::where('user_id', $userId)
+                ->where('tool_id', $tool->id)
+                ->value('level');
+            if ($storedLevel !== null) {
+                $toolLevel = max(1, min(max(1, (int) $tool->max_level), (int) $storedLevel));
+            }
+        }
+        $craftDurationMs   = $tool->craftDurationMsForLevel($toolLevel);
+        $speedBonusPercent = $tool->speedBonusPercentForLevel($toolLevel);
+
         // PBI-019 & PBI-021: Siapkan data Upcycling Blueprint (hanya untuk craft pertama kali)
         $blueprint = $isFirstCraft ? $this->getOrGenerateBlueprint($recipe) : null;
 
@@ -136,14 +161,24 @@ class CraftingService
             'message'              => "Selamat! Anda berhasil merakit {$recipe->name}!",
             'show_blueprint_modal' => $isFirstCraft,
             'blueprint'            => $blueprint,
+            'crafting_meta'        => [
+                'tool_id'             => $tool->id,
+                'tool_name'           => $tool->name,
+                'tool_level'          => $toolLevel,
+                'craft_duration_ms'   => $craftDurationMs,
+                'speed_bonus_percent' => $speedBonusPercent,
+            ],
             'product'              => [
-                'id'          => $recipe->id,
-                'name'        => $recipe->name,
-                'output_icon' => $recipe->output_icon,
-                'description' => $recipe->description,
-                'eco_points'  => $recipe->eco_points,
-                'coin_reward' => $recipe->coin_reward,
-                'tool_name'   => $tool->name,
+                'id'                  => $recipe->id,
+                'name'                => $recipe->name,
+                'output_icon'         => $recipe->output_icon,
+                'description'         => $recipe->description,
+                'eco_points'          => $recipe->eco_points,
+                'coin_reward'         => $recipe->coin_reward,
+                'tool_name'           => $tool->name,
+                'tool_level'          => $toolLevel,
+                'craft_duration_ms'   => $craftDurationMs,
+                'speed_bonus_percent' => $speedBonusPercent,
             ],
             'updated_inventory'    => $updatedInventory,
         ];

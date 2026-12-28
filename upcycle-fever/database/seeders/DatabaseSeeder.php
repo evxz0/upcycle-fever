@@ -19,6 +19,7 @@ class DatabaseSeeder extends Seeder
             UserSeeder::class,
             MaterialSeeder::class,
             ToolSeeder::class,
+            UserToolSeeder::class,
             RecipeSeeder::class,
             AchievementSeeder::class,
             EcoTrendSeeder::class,

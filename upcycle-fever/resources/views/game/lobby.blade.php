@@ -32,6 +32,9 @@
                 <span class="text-[10px] font-extrabold text-emerald-700 uppercase block">Eco-Impact</span>
                 <span class="font-display font-extrabold text-xl text-emerald-700">🌱 {{ $u?->eco_points ?? 0 }}</span>
             </div>
+            <a href="{{ route('tool-shop.index') }}" class="btn-tactile btn-cyan px-4 py-3 rounded-2xl font-display font-extrabold text-base inline-flex items-center gap-1.5 whitespace-nowrap">
+                <span>🛒</span><span>Tool Shop</span>
+            </a>
             <a href="{{ route('achievements.index') }}" class="btn-tactile btn-gold px-4 py-3 rounded-2xl font-display font-extrabold text-base inline-flex items-center gap-1.5 whitespace-nowrap">
                 <span>🏆</span><span>Koleksi Lencana</span>
             </a>

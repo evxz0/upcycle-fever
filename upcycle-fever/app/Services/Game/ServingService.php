@@ -123,8 +123,11 @@ class ServingService
      */
     public function spawnCustomer(?int $userId, int $slotIndex, ?int $stageSessionId = null, int $stageNumber = 1): ?CustomerOrder
     {
-        // Ambil semua resep dari DB untuk dikirim ke Gemini sebagai pilihan
-        $recipes = Recipe::select('id', 'name', 'output_icon as icon')->get()->toArray();
+        // Ambil hanya resep aktif/terbuka untuk pemain ini (PBI-027: resep terkunci tidak boleh muncul)
+        $recipes = Recipe::availableForUser($userId)
+            ->select('id', 'name', 'output_icon as icon')
+            ->get()
+            ->toArray();
 
         if (empty($recipes)) return null;
 

@@ -835,16 +835,48 @@
         });
     },
 
+    async refreshTools() {
+        try {
+            const res = await fetch('{{ route('api.tools.index') }}', {
+                headers: { 'Accept': 'application/json' }
+            });
+            const payload = await res.json();
+            if (res.ok && payload.success && Array.isArray(payload.data)) {
+                payload.data.forEach(fresh => {
+                    const existing = this.tools.find(t => t.id === fresh.id);
+                    if (existing) {
+                        existing.name = fresh.name;
+                        existing.user_level = fresh.user_level;
+                        existing.max_level = fresh.max_level;
+                        existing.craft_duration_ms = fresh.craft_duration_ms;
+                        existing.duration_multiplier = fresh.duration_multiplier;
+                        existing.speed_bonus_percent = fresh.speed_bonus_percent;
+                    }
+                });
+            }
+        } catch (e) {}
+    },
+
+    effectiveCraftDurationMs(tool) {
+        const base = (tool && tool.craft_duration_ms) ? Number(tool.craft_duration_ms) : 2000;
+        const isFast = this.activeBuff && this.activeBuff.code === 'fast_craft';
+        return Math.max(600, Math.round(isFast ? base * 0.75 : base));
+    },
+
     async executeCrafting() {
         if (!this.canAssemble || this.isCrafting) return;
         const materialIds = this.workbenchSlots.filter(s => s !== null).map(s => s.id);
+        const activeTool = this.selectedTool;
+        const durationMs = this.effectiveCraftDurationMs(activeTool);
+        const startedAt = Date.now();
 
         this.isCrafting = true;
-        this.craftProgress = 25;
-        const isFast = this.activeBuff && this.activeBuff.code === 'fast_craft';
+        this.craftProgress = 5;
         const timerStep = setInterval(() => {
-            if (this.craftProgress < 90) this.craftProgress += (isFast ? 30 : 18);
-        }, 120);
+            const elapsed = Date.now() - startedAt;
+            const pct = Math.min(95, Math.round((elapsed / durationMs) * 100));
+            this.craftProgress = Math.max(this.craftProgress, pct);
+        }, 60);
 
         try {
             const res = await fetch('{{ route('api.workbench.craft') }}', {
@@ -861,36 +893,59 @@
             });
 
             const data = await res.json();
+
+            if (!res.ok || !data.success) {
+                clearInterval(timerStep);
+                this.showNotification(data.message || 'Kombinasi bahan & perkakas belum sesuai resep!', 'error');
+                this.isCrafting = false;
+                this.craftProgress = 0;
+                return;
+            }
+
+            // Sinkronkan durasi aktual dari backend agar perubahan level alat langsung akurat
+            const targetDuration = (data.crafting_meta && data.crafting_meta.craft_duration_ms)
+                ? Math.max(600, Math.round((this.activeBuff && this.activeBuff.code === 'fast_craft') ? data.crafting_meta.craft_duration_ms * 0.75 : data.crafting_meta.craft_duration_ms))
+                : durationMs;
+            const remainingWait = Math.max(0, targetDuration - (Date.now() - startedAt));
+            if (remainingWait > 0) {
+                await new Promise(resolve => setTimeout(resolve, remainingWait));
+            }
+
             clearInterval(timerStep);
             this.craftProgress = 100;
 
-            if (res.ok && data.success) {
-                const emptyPlate = this.servingPlates.findIndex(p => p === null);
-                if (emptyPlate !== -1) {
-                    this.servingPlates[emptyPlate] = data.product;
-                } else {
-                    this.craftedProduct = data.product;
-                }
-                this.workbenchSlots = [null, null, null, null];
-                if (data.updated_inventory) {
-                    this.inventory = data.updated_inventory.map(item => ({
-                        id: item.material_id || item.id,
-                        name: item.material ? item.material.name : (item.name || 'Bahan'),
-                        category: item.material ? item.material.category : (item.category || 'Limbah'),
-                        icon: item.material ? item.material.icon : (item.icon || '📦'),
-                        eco_impact: item.material ? item.material.eco_impact : (item.eco_impact || 10),
-                        description: item.material ? item.material.description : (item.description || ''),
-                        quantity: item.quantity !== undefined ? item.quantity : 0
-                    }));
-                }
-                if (data.show_blueprint_modal && data.blueprint) {
-                    this.blueprintData = data.blueprint;
-                    this.showBlueprintModal = true;
-                }
-                this.showNotification(`✨ ${data.product.name} siap di Piring Saji! Klik piring atau pelanggan untuk serahkan.`, 'success');
-            } else {
-                this.showNotification(data.message || 'Kombinasi bahan & perkakas belum sesuai resep!', 'error');
+            if (data.crafting_meta && activeTool) {
+                activeTool.user_level = data.crafting_meta.tool_level;
+                activeTool.craft_duration_ms = data.crafting_meta.craft_duration_ms;
+                activeTool.speed_bonus_percent = data.crafting_meta.speed_bonus_percent;
             }
+
+            const emptyPlate = this.servingPlates.findIndex(p => p === null);
+            if (emptyPlate !== -1) {
+                this.servingPlates[emptyPlate] = data.product;
+            } else {
+                this.craftedProduct = data.product;
+            }
+            this.workbenchSlots = [null, null, null, null];
+            if (data.updated_inventory) {
+                this.inventory = data.updated_inventory.map(item => ({
+                    id: item.material_id || item.id,
+                    name: item.material ? item.material.name : (item.name || 'Bahan'),
+                    category: item.material ? item.material.category : (item.category || 'Limbah'),
+                    icon: item.material ? item.material.icon : (item.icon || '📦'),
+                    eco_impact: item.material ? item.material.eco_impact : (item.eco_impact || 10),
+                    description: item.material ? item.material.description : (item.description || ''),
+                    quantity: item.quantity !== undefined ? item.quantity : 0
+                }));
+            }
+            if (data.show_blueprint_modal && data.blueprint) {
+                this.blueprintData = data.blueprint;
+                this.showBlueprintModal = true;
+            }
+            const speedNote = (data.crafting_meta && data.crafting_meta.speed_bonus_percent > 0)
+                ? ` (⚡ LV${data.crafting_meta.tool_level} -${data.crafting_meta.speed_bonus_percent}%)`
+                : '';
+            this.showNotification(`✨ ${data.product.name} siap di Piring Saji!${speedNote}`, 'success');
         } catch (e) {
             clearInterval(timerStep);
             this.showNotification('Terjadi kesalahan jaringan saat merakit.', 'error');
@@ -898,7 +953,7 @@
             setTimeout(() => {
                 this.isCrafting = false;
                 this.craftProgress = 0;
-            }, isFast ? 120 : 240);
+            }, 150);
         }
     },
 
@@ -1249,6 +1304,10 @@
     },
 
     init() {
+        window.addEventListener('focus', () => this.refreshTools());
+        document.addEventListener('visibilitychange', () => {
+            if (!document.hidden) this.refreshTools();
+        });
         if (!this.activeEcoTrend) {
             this.fetchActiveEcoTrend().then(() => {
                 if (this.activeEcoTrend) this.showEcoTrendModal = true;
@@ -1616,6 +1675,11 @@
                             <span class="font-display font-extrabold text-xs text-[#472b16] leading-tight line-clamp-1" x-text="tool.name.split(' ')[0] + (tool.name.split(' ')[1] ? ' ' + tool.name.split(' ')[1] : '')"></span>
                             <span class="text-[10px] font-bold text-amber-800/75 capitalize" x-text="tool.action_type"></span>
 
+                            <span x-show="tool.is_shop_item"
+                                  :class="(tool.user_level || 1) > 1 ? 'bg-amber-400 text-amber-950 border border-amber-600/30' : 'bg-white/90 text-gray-600 border border-gray-300'"
+                                  class="absolute top-1.5 left-1.5 px-1.5 py-0.5 rounded-full text-[9px] font-black shadow-xs"
+                                  x-text="`LV${tool.user_level || 1}`"></span>
+
                             <span x-show="selectedToolId === tool.id"
                                   class="absolute top-1.5 right-1.5 w-4 h-4 rounded-full bg-emerald-500 text-white text-[10px] font-black grid place-items-center shadow">
                                 ✓
@@ -1690,6 +1754,8 @@
                             <span class="bg-[#e2f1ff] text-sky-950 border-2 border-sky-300 px-3 py-1 rounded-full shadow-sm flex items-center gap-1.5">
                                 <span x-text="selectedTool.icon"></span>
                                 <span x-text="selectedTool.name"></span>
+                                <span class="text-[10px] font-black px-1.5 py-0.5 rounded-full bg-sky-200 text-sky-900"
+                                      x-text="`LV${selectedTool.user_level || 1} · ${(effectiveCraftDurationMs(selectedTool) / 1000).toFixed(1).replace('.', ',')}s`"></span>
                             </span>
                         </template>
                         <template x-if="!selectedTool">
@@ -1920,7 +1986,18 @@
                     </div>
 
                     {{-- TAB 2: UPGRADE STUDIO LV1-LV3 (Seperti Gambar 4 "Upgrade Abilities") --}}
-                    <div x-show="hubTab === 'upgrades'" x-cloak class="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
+                    <div x-show="hubTab === 'upgrades'" x-cloak class="space-y-3.5">
+                        <div class="flex flex-wrap items-center justify-between gap-2 bg-emerald-50 border-2 border-emerald-200 rounded-2xl px-3.5 py-2">
+                            <span class="text-xs font-extrabold text-emerald-900">
+                                🛒 Ingin melihat upgrade Gunting Cepat, Dispenser Lem Efisien, &amp; Kuas Cat Presisi?
+                            </span>
+                            <a href="{{ route('tool-shop.index') }}"
+                               class="btn-tactile btn-green px-3.5 py-1.5 rounded-xl font-display font-extrabold text-xs whitespace-nowrap">
+                                Buka Katalog Tool Shop →
+                            </a>
+                        </div>
+
+                        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
                         {{-- Card 1: Keramahan Pelanggan --}}
                         <div class="bg-white rounded-2xl border-2 border-amber-200 p-4 shadow-sm flex flex-col justify-between text-center">
                             <div>
@@ -2012,6 +2089,7 @@
                                     :class="upgrades.eco_decor >= 3 ? 'bg-gray-200 text-gray-500' : 'btn-tactile btn-gold'">
                                 <span x-text="upgrades.eco_decor >= 3 ? 'Maksimal (LV3)' : `Upgrade 🪙 ${upgradePrice(upgrades.eco_decor)}`"></span>
                             </button>
+                        </div>
                         </div>
                     </div>
 

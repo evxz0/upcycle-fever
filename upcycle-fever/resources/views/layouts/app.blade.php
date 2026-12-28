@@ -147,6 +147,9 @@
                         <a href="{{ route('blueprints.index') }}" class="px-2.5 py-1.5 rounded-full transition inline-flex items-center gap-1 whitespace-nowrap shrink-0 {{ request()->routeIs('blueprints.*') ? 'bg-white text-emerald-900 shadow-[0_3px_0_rgba(0,0,0,0.18)]' : 'bg-white/15 hover:bg-white/25 text-white' }}">
                             <span>📘</span><span>Blueprint</span>
                         </a>
+                        <a href="{{ route('tool-shop.index') }}" class="px-2.5 py-1.5 rounded-full transition inline-flex items-center gap-1 whitespace-nowrap shrink-0 {{ request()->routeIs('tool-shop.*') ? 'bg-white text-emerald-900 shadow-[0_3px_0_rgba(0,0,0,0.18)]' : 'bg-white/15 hover:bg-white/25 text-white' }}">
+                            <span>🛒</span><span>Tool Shop</span>
+                        </a>
                         <a href="{{ route('leaderboard.index') }}" class="px-2.5 py-1.5 rounded-full transition inline-flex items-center gap-1 whitespace-nowrap shrink-0 {{ request()->routeIs('leaderboard.*') ? 'bg-white text-emerald-900 shadow-[0_3px_0_rgba(0,0,0,0.18)]' : 'bg-white/15 hover:bg-white/25 text-white' }}">
                             <span>🏅</span><span>Peringkat</span>
                         </a>
@@ -162,7 +165,7 @@
                     @auth
                         @if(!auth()->user()->isAdmin())
                             <div class="hidden xl:flex items-center gap-2 bg-[#fff8e7] text-[#472b16] px-3 py-1 rounded-full border-2 border-amber-300 shadow-[0_3px_0_rgba(0,0,0,0.18)] text-xs font-extrabold whitespace-nowrap shrink-0">
-                                <span>🪙 {{ auth()->user()->coins ?? 0 }}</span>
+                                <span data-navbar-coins>🪙 {{ auth()->user()->coins ?? 0 }}</span>
                                 <span class="text-amber-400">•</span>
                                 <span class="text-emerald-700">🌱 {{ auth()->user()->eco_points ?? 0 }}</span>
                             </div>
@@ -213,6 +216,7 @@
                 <a href="{{ route('inventory.warehouse') }}" class="px-3 py-1.5 rounded-full whitespace-nowrap {{ request()->routeIs('inventory.warehouse') ? 'bg-white text-emerald-900' : 'bg-white/15 text-white' }}">♻️ Gudang Pilah</a>
                 <a href="{{ route('materials.index') }}" class="px-3 py-1.5 rounded-full whitespace-nowrap {{ request()->routeIs('materials.*') ? 'bg-white text-emerald-900' : 'bg-white/15 text-white' }}">📖 Ensiklopedia</a>
                 <a href="{{ route('blueprints.index') }}" class="px-3 py-1.5 rounded-full whitespace-nowrap {{ request()->routeIs('blueprints.*') ? 'bg-white text-emerald-900' : 'bg-white/15 text-white' }}">📘 Blueprint</a>
+                <a href="{{ route('tool-shop.index') }}" class="px-3 py-1.5 rounded-full whitespace-nowrap {{ request()->routeIs('tool-shop.*') ? 'bg-white text-emerald-900' : 'bg-white/15 text-white' }}">🛒 Tool Shop</a>
                 <a href="{{ route('leaderboard.index') }}" class="px-3 py-1.5 rounded-full whitespace-nowrap {{ request()->routeIs('leaderboard.*') ? 'bg-white text-emerald-900' : 'bg-white/15 text-white' }}">🏅 Peringkat</a>
                 @auth
                     <a href="{{ route('achievements.index') }}" class="px-3 py-1.5 rounded-full whitespace-nowrap {{ request()->routeIs('achievements.*') ? 'bg-white text-emerald-900' : 'bg-white/15 text-white' }}">🏆 Lencana</a>

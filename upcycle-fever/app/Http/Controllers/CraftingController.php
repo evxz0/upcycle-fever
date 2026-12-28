@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Services\Game\CraftingService;
+use App\Services\Game\ToolShopService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
@@ -36,11 +37,11 @@ class CraftingController extends Controller
     }
 
     /**
-     * API Endpoint: Daftar Resep Upcycling
+     * API Endpoint: Daftar Resep Upcycling aktif pemain (PBI-027)
      */
     public function apiRecipes(): JsonResponse
     {
-        $recipes = $this->craftingService->getRecipes();
+        $recipes = $this->craftingService->getRecipes(auth()->id());
 
         return response()->json([
             'success' => true,
@@ -50,15 +51,15 @@ class CraftingController extends Controller
     }
 
     /**
-     * API Endpoint: Daftar Alat Kerja (Tools)
+     * API Endpoint: Daftar Alat Kerja (Tools) beserta level & durasi crafting pemain (PBI-026)
      */
-    public function apiTools(): JsonResponse
+    public function apiTools(ToolShopService $toolShopService): JsonResponse
     {
-        $tools = $this->craftingService->getTools();
+        $tools = $toolShopService->getToolsWithUserLevels(auth()->id());
 
         return response()->json([
             'success' => true,
-            'count'   => $tools->count(),
+            'count'   => count($tools),
             'data'    => $tools,
         ]);
     }

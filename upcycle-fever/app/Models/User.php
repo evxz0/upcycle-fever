@@ -86,4 +86,28 @@ class User extends Authenticatable
             ->withPivot('achieved_at')
             ->withTimestamps();
     }
+
+    public function userTools(): \Illuminate\Database\Eloquent\Relations\HasMany
+    {
+        return $this->hasMany(UserTool::class);
+    }
+
+    public function tools(): \Illuminate\Database\Eloquent\Relations\BelongsToMany
+    {
+        return $this->belongsToMany(Tool::class, 'user_tools')
+            ->withPivot(['level', 'upgraded_at'])
+            ->withTimestamps();
+    }
+
+    public function userRecipes(): \Illuminate\Database\Eloquent\Relations\HasMany
+    {
+        return $this->hasMany(UserRecipe::class);
+    }
+
+    public function unlockedRecipes(): \Illuminate\Database\Eloquent\Relations\BelongsToMany
+    {
+        return $this->belongsToMany(Recipe::class, 'user_recipes')
+            ->withPivot('unlocked_at')
+            ->withTimestamps();
+    }
 }

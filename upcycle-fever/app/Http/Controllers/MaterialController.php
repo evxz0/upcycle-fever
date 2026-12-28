@@ -76,8 +76,10 @@ class MaterialController extends Controller
     public function workbench(): View
     {
         $inventory  = $this->inventoryService->getUserInventory(auth()->id());
-        $tools      = \App\Models\Tool::all();
-        $recipes    = \App\Models\Recipe::with(['tool', 'ingredients'])->get();
+        $tools      = app(\App\Services\Game\ToolShopService::class)->getToolsWithUserLevels(auth()->id());
+        $recipes    = \App\Models\Recipe::with(['tool', 'ingredients'])
+            ->availableForUser(auth()->id())
+            ->get();
         $servingSvc = app(ServingService::class);
         $stageSvc   = app(StageService::class);
         $stageModel = $stageSvc->getOrStartStage(auth()->id());
