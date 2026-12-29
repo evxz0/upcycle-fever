@@ -2,21 +2,46 @@
 
 namespace App\Services\Game;
 
+use App\Models\Material;
 use App\Models\Recipe;
 use App\Models\Tool;
 use App\Models\User;
 use App\Models\UserRecipe;
 use App\Models\UserTool;
+use Database\Seeders\MaterialSeeder;
+use Database\Seeders\RecipeSeeder;
+use Database\Seeders\ToolSeeder;
 use Illuminate\Support\Facades\DB;
 
 class ToolShopService
 {
+    /**
+     * Pastikan data master bahan, perkakas Tool Shop, dan resep sudah terisi otomatis
+     * tanpa perlu menjalankan db:seed manual di setiap device.
+     */
+    protected function ensureCatalogSeeded(): void
+    {
+        if (Material::count() === 0) {
+            (new MaterialSeeder())->run();
+        }
+
+        if (Tool::where('is_shop_item', true)->count() === 0) {
+            (new ToolSeeder())->run();
+        }
+
+        if (Recipe::count() === 0 || Recipe::where('is_locked_by_default', true)->count() === 0) {
+            (new RecipeSeeder())->run();
+        }
+    }
+
     /**
      * Ambil katalog perkakas Tool Shop beserta status level pemain saat ini,
      * harga upgrade ke level berikutnya, efisiensi durasi, dan deskripsi efek tiap tingkatan.
      */
     public function getCatalog(?User $user = null): array
     {
+        $this->ensureCatalogSeeded();
+
         $tools = Tool::where('is_shop_item', true)
             ->orderBy('sort_order')
             ->orderBy('id')
@@ -91,6 +116,8 @@ class ToolShopService
      */
     public function getToolsWithUserLevels(?int $userId): array
     {
+        $this->ensureCatalogSeeded();
+
         $tools = Tool::orderBy('sort_order')->orderBy('id')->get();
         $userToolLevels = $userId
             ? UserTool::where('user_id', $userId)
@@ -226,6 +253,8 @@ class ToolShopService
      */
     public function getRecipesCatalog(?User $user = null): array
     {
+        $this->ensureCatalogSeeded();
+
         $recipes = Recipe::with(['tool', 'ingredients'])
             ->orderBy('is_locked_by_default', 'desc')
             ->orderBy('unlock_cost')
