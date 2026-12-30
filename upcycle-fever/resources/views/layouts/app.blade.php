@@ -22,7 +22,7 @@
                 theme: {
                     extend: {
                         fontFamily: {
-                            display: ['"Baloo 2"', 'cursive', 'sans-serif'],
+                            display: ['"Jersey 10"', '"Baloo 2"', 'monospace'],
                             body: ['"Nunito"', 'sans-serif'],
                         }
                     }
@@ -42,7 +42,7 @@
             --eco-wood-lt: #e5ae73;
             --eco-wood: #c78546;
             --eco-wood-dk: #8a5322;
-            --eco-bark: #472b16;
+            --eco-bark: #42252a;
             --eco-green: #38c169;
             --eco-green-dk: #218846;
             --eco-gold: #ffd03b;
@@ -51,7 +51,7 @@
             --eco-orange-dk: #cc6506;
             --eco-sky: #34b6e4;
             --eco-sky-dk: #1786b3;
-            --f-display: 'Baloo 2', 'Trebuchet MS', system-ui, sans-serif;
+            --f-display: 'Jersey 10', monospace;
             --f-body: 'Nunito', system-ui, sans-serif;
             color-scheme: light;
         }
@@ -65,175 +65,148 @@
 
         .font-display {
             font-family: var(--f-display);
+            font-weight: 400;
         }
 
-        /* Tactile 3D Casual Game Buttons */
+        /* Tactile pixel buttons kept compatible for existing partials */
         .btn-tactile {
-            transition: transform 0.12s cubic-bezier(.34,1.56,.64,1), filter 0.15s ease;
+            transition: transform 90ms steps(2), filter 90ms;
             user-select: none;
         }
         .btn-tactile:hover:not(:disabled) {
             transform: translateY(-2px);
-            filter: brightness(1.04);
+            filter: brightness(1.05);
         }
         .btn-tactile:active:not(:disabled) {
             transform: translateY(2px);
         }
-
         .btn-gold {
-            background: linear-gradient(180deg, #ffe26a 0%, #ffc425 100%);
-            color: #5a3408;
-            border: 2px solid #fff3b8;
-            box-shadow: 0 4px 0 #c98200, 0 6px 12px rgba(0,0,0,0.18);
+            background: #ffcf42;
+            color: #42252a;
+            border: 3px solid #42252a;
+            box-shadow: inset 0 3px #fff5a8, inset 0 -3px #d58718, 0 3px #42252a66;
         }
         .btn-green {
-            background: linear-gradient(180deg, #52da81 0%, #2ca957 100%);
-            color: #ffffff;
-            border: 2px solid #a8f5c2;
-            box-shadow: 0 4px 0 #1b7239, 0 6px 12px rgba(0,0,0,0.18);
-            text-shadow: 0 1px 2px rgba(0,0,0,0.25);
-        }
-        .btn-orange {
-            background: linear-gradient(180deg, #ffab4a 0%, #f07818 100%);
-            color: #ffffff;
-            border: 2px solid #ffd49e;
-            box-shadow: 0 4px 0 #b54e00, 0 6px 12px rgba(0,0,0,0.18);
-            text-shadow: 0 1px 2px rgba(0,0,0,0.25);
-        }
-        .btn-cyan {
-            background: linear-gradient(180deg, #50d2ff 0%, #1ba0d8 100%);
-            color: #ffffff;
-            border: 2px solid #b4ecff;
-            box-shadow: 0 4px 0 #0e6b96, 0 6px 12px rgba(0,0,0,0.18);
-            text-shadow: 0 1px 2px rgba(0,0,0,0.25);
-        }
-
-        .bg-portal-pattern {
-            background-color: #eefaf4;
-            background-image:
-                radial-gradient(circle at 18% 20%, rgba(56, 193, 105, 0.10) 0 8px, transparent 9px),
-                radial-gradient(circle at 78% 65%, rgba(255, 208, 59, 0.14) 0 10px, transparent 11px),
-                linear-gradient(180deg, #e4f8f0 0%, #fef9e7 100%);
-            background-size: 64px 64px, 80px 80px, 100% 100%;
+            background: #77cc55;
+            color: #193b21;
+            border: 3px solid #2b4a26;
+            box-shadow: inset 0 3px #cbf58c, inset 0 -3px #3e8a38, 0 3px #2b151b88;
         }
     </style>
+
     @php
         $isFullGame = request()->routeIs('home', 'login', 'register', 'game.lobby', 'game.workbench', 'game.trial');
     @endphp
-    @if($isFullGame)
-        <link rel="preload" href="{{ asset('title/jersey-10.woff2') }}" as="font" type="font/woff2" crossorigin>
-        <link rel="stylesheet" href="{{ asset('title/screen.css') }}">
-    @endif
+    <link rel="preload" href="{{ asset('title/jersey-10.woff2') }}" as="font" type="font/woff2" crossorigin>
+    <link rel="stylesheet" href="{{ asset('title/screen.css') }}">
+    @unless($isFullGame)
+        <link rel="stylesheet" href="{{ asset('title/pages.css') }}">
+    @endunless
     @stack('styles')
 </head>
-<body class="{{ $isFullGame ? 'h-dvh w-screen overflow-hidden m-0 p-0 select-none' : 'bg-portal-pattern min-h-screen' }}">
+<body class="{{ $isFullGame ? 'h-dvh w-screen overflow-hidden m-0 p-0 select-none' : 'pixel-page-body' }}">
 
     @unless($isFullGame)
-        <nav x-data="{ mobileMenuOpen: false }" class="sticky top-0 z-40 bg-gradient-to-r from-[#17796f] via-[#1f937e] to-[#26a678] text-white px-4 sm:px-6 py-2.5 shadow-[0_4px_0_#0f544d,0_8px_20px_rgba(0,0,0,0.12)] border-b-2 border-[#6ee7b7]/40">
-            <div class="max-w-7xl mx-auto flex items-center justify-between gap-2 xl:gap-3">
-                <div class="flex items-center gap-2 xl:gap-3 min-w-0 flex-1">
-                    <a href="{{ route('home') }}" class="font-display font-extrabold text-lg xl:text-xl tracking-wide flex items-center gap-2 whitespace-nowrap shrink-0 drop-shadow-[0_2px_0_rgba(0,0,0,0.25)] hover:scale-[1.02] transition">
-                        <span class="w-8 h-8 xl:w-9 xl:h-9 rounded-xl bg-amber-300 border-2 border-white shadow-[0_3px_0_#b57400] grid place-items-center text-lg xl:text-xl shrink-0">🌿</span>
+        @include('partials.title-icon')
+        <nav x-data="{ mobileMenuOpen: false }" class="px-navbar">
+            <div class="px-navbar-inner">
+                <div class="flex items-center gap-3 min-w-0 flex-1">
+                    <a href="{{ route('home') }}" class="px-brand">
+                        <span class="px-brand-badge"><i class="sprite" data-icon="🌱"></i></span>
                         <span>Upcycle Fever</span>
-                        <span class="hidden 2xl:inline-block text-[10px] font-body font-extrabold uppercase tracking-wider bg-emerald-950/40 text-amber-200 border border-amber-300/40 px-2 py-0.5 rounded-full whitespace-nowrap shrink-0">SDG 12</span>
                     </a>
 
-                    <div class="hidden lg:flex items-center gap-1 text-xs font-bold min-w-0 overflow-x-auto py-0.5">
-                        <a href="{{ route('game.workbench') }}" class="px-2.5 py-1.5 rounded-full transition inline-flex items-center gap-1 whitespace-nowrap shrink-0 {{ request()->routeIs('game.workbench') ? 'bg-white text-emerald-900 shadow-[0_3px_0_rgba(0,0,0,0.18)]' : 'bg-white/15 hover:bg-white/25 text-white' }}">
-                            <span>🛠️</span><span>Main Studio</span>
+                    <div class="px-nav-links">
+                        <a href="{{ route('game.workbench') }}" class="px-nav-link {{ request()->routeIs('game.workbench') ? 'active' : '' }}">
+                            <i class="sprite" data-icon="🔨"></i><span>Studio</span>
                         </a>
-                        <a href="{{ route('inventory.warehouse') }}" class="px-2.5 py-1.5 rounded-full transition inline-flex items-center gap-1 whitespace-nowrap shrink-0 {{ request()->routeIs('inventory.warehouse') ? 'bg-white text-emerald-900 shadow-[0_3px_0_rgba(0,0,0,0.18)]' : 'bg-white/15 hover:bg-white/25 text-white' }}">
-                            <span>♻️</span><span>Gudang Pilah</span>
+                        <a href="{{ route('inventory.warehouse') }}" class="px-nav-link {{ request()->routeIs('inventory.warehouse') ? 'active' : '' }}">
+                            <i class="sprite" data-icon="📦"></i><span>Gudang</span>
                         </a>
-                        <a href="{{ route('materials.index') }}" class="px-2.5 py-1.5 rounded-full transition inline-flex items-center gap-1 whitespace-nowrap shrink-0 {{ request()->routeIs('materials.*') ? 'bg-white text-emerald-900 shadow-[0_3px_0_rgba(0,0,0,0.18)]' : 'bg-white/15 hover:bg-white/25 text-white' }}">
-                            <span>📖</span><span>Ensiklopedia</span>
+                        <a href="{{ route('materials.index') }}" class="px-nav-link {{ request()->routeIs('materials.*') ? 'active' : '' }}">
+                            <i class="sprite" data-icon="📰"></i><span>Ensiklopedia</span>
                         </a>
-                        <a href="{{ route('blueprints.index') }}" class="px-2.5 py-1.5 rounded-full transition inline-flex items-center gap-1 whitespace-nowrap shrink-0 {{ request()->routeIs('blueprints.*') ? 'bg-white text-emerald-900 shadow-[0_3px_0_rgba(0,0,0,0.18)]' : 'bg-white/15 hover:bg-white/25 text-white' }}">
-                            <span>📘</span><span>Blueprint</span>
+                        <a href="{{ route('blueprints.index') }}" class="px-nav-link {{ request()->routeIs('blueprints.*') ? 'active' : '' }}">
+                            <svg class="w-4 h-4 fill-current shrink-0" aria-hidden="true"><use href="#book"/></svg><span>Blueprint</span>
                         </a>
-                        <a href="{{ route('tool-shop.index') }}" class="px-2.5 py-1.5 rounded-full transition inline-flex items-center gap-1 whitespace-nowrap shrink-0 {{ request()->routeIs('tool-shop.*') ? 'bg-white text-emerald-900 shadow-[0_3px_0_rgba(0,0,0,0.18)]' : 'bg-white/15 hover:bg-white/25 text-white' }}">
-                            <span>🛒</span><span>Tool Shop</span>
+                        <a href="{{ route('tool-shop.index') }}" class="px-nav-link {{ request()->routeIs('tool-shop.*') ? 'active' : '' }}">
+                            <i class="sprite" data-icon="✂️"></i><span>Tool Shop</span>
                         </a>
-                        <a href="{{ route('leaderboard.index') }}" class="px-2.5 py-1.5 rounded-full transition inline-flex items-center gap-1 whitespace-nowrap shrink-0 {{ request()->routeIs('leaderboard.*') ? 'bg-white text-emerald-900 shadow-[0_3px_0_rgba(0,0,0,0.18)]' : 'bg-white/15 hover:bg-white/25 text-white' }}">
-                            <span>🏅</span><span>Peringkat</span>
+                        <a href="{{ route('leaderboard.index') }}" class="px-nav-link {{ request()->routeIs('leaderboard.*') ? 'active' : '' }}">
+                            <svg class="w-4 h-4 fill-current shrink-0" aria-hidden="true"><use href="#trophy"/></svg><span>Peringkat</span>
                         </a>
                         @auth
-                            <a href="{{ route('achievements.index') }}" class="px-2.5 py-1.5 rounded-full transition inline-flex items-center gap-1 whitespace-nowrap shrink-0 {{ request()->routeIs('achievements.*') ? 'bg-white text-emerald-900 shadow-[0_3px_0_rgba(0,0,0,0.18)]' : 'bg-white/15 hover:bg-white/25 text-white' }}">
-                                <span>🏆</span><span>Lencana</span>
+                            <a href="{{ route('achievements.index') }}" class="px-nav-link {{ request()->routeIs('achievements.*') ? 'active' : '' }}">
+                                <i class="sprite" data-icon="⬆️"></i><span>Lencana</span>
                             </a>
                         @endauth
                     </div>
                 </div>
 
-                <div class="flex items-center gap-1.5 xl:gap-2 text-xs font-bold shrink-0">
+                <div class="flex items-center gap-2 shrink-0">
                     @auth
                         @if(!auth()->user()->isAdmin())
-                            <div class="hidden xl:flex items-center gap-2 bg-[#fff8e7] text-[#472b16] px-3 py-1 rounded-full border-2 border-amber-300 shadow-[0_3px_0_rgba(0,0,0,0.18)] text-xs font-extrabold whitespace-nowrap shrink-0">
-                                <span data-navbar-coins>🪙 {{ auth()->user()->coins ?? 0 }}</span>
-                                <span class="text-amber-400">•</span>
-                                <span class="text-emerald-700">🌱 {{ auth()->user()->eco_points ?? 0 }}</span>
+                            <div class="hidden xl:inline-flex px-nav-wallet">
+                                <span data-navbar-coins class="inline-flex items-center gap-1"><i class="sprite" data-icon="🪙"></i>{{ auth()->user()->coins ?? 0 }}</span>
+                                <span class="opacity-45">•</span>
+                                <span class="inline-flex items-center gap-1 text-[#b8f77d]"><i class="sprite" data-icon="🌱"></i>{{ auth()->user()->eco_points ?? 0 }}</span>
                             </div>
                         @endif
 
                         @if(auth()->user()->isAdmin())
-                            <a href="{{ route('admin.dashboard') }}" class="btn-tactile btn-gold px-3.5 py-1.5 rounded-full text-xs font-extrabold whitespace-nowrap shrink-0">
-                                🛡️ Admin
+                            <a href="{{ route('admin.dashboard') }}" class="pixel-btn honey px-btn sm">
+                                <svg aria-hidden="true"><use href="#user"/></svg>Admin
                             </a>
                         @else
-                            <a href="{{ route('game.lobby') }}" class="hidden sm:inline-flex items-center gap-1 px-3 py-1.5 rounded-full bg-white/15 hover:bg-white/25 text-xs font-extrabold whitespace-nowrap shrink-0">
-                                <span>🏠</span><span>Lobi</span>
+                            <a href="{{ route('game.lobby') }}" class="hidden sm:inline-flex px-nav-link {{ request()->routeIs('game.lobby') ? 'active' : '' }}">
+                                <span>Lobi</span>
                             </a>
-                            <a href="{{ route('profile.show') }}" class="w-8 h-8 rounded-full bg-[#fff8e7] border-2 border-amber-300 shadow-[0_2px_0_rgba(0,0,0,0.2)] grid place-items-center text-base hover:scale-105 transition shrink-0" title="Profil {{ auth()->user()->name }}">
+                            <a href="{{ route('profile.show') }}" class="px-nav-avatar" title="Profil {{ auth()->user()->name }}">
                                 {{ auth()->user()->preferences['avatar'] ?? '🧑‍🌾' }}
                             </a>
                         @endif
 
                         <form method="POST" action="{{ route('logout') }}" class="inline shrink-0">
                             @csrf
-                            <button type="submit" class="bg-emerald-950/40 hover:bg-emerald-950/60 border border-white/20 px-3 py-1.5 rounded-full text-xs font-bold transition whitespace-nowrap">
-                                Keluar
-                            </button>
+                            <button type="submit" class="pixel-btn px-btn sm">Keluar</button>
                         </form>
                     @else
-                        <a href="{{ route('login') }}" class="px-3.5 py-1.5 rounded-full bg-white/15 hover:bg-white/25 text-xs font-extrabold transition whitespace-nowrap shrink-0">
-                            Masuk
+                        <a href="{{ route('login') }}" class="pixel-btn px-btn sm">
+                            <svg aria-hidden="true"><use href="#user"/></svg>Masuk
                         </a>
-                        <a href="{{ route('register') }}" class="btn-tactile btn-gold px-4 py-1.5 rounded-full text-xs font-extrabold whitespace-nowrap shrink-0">
-                            ✨ Daftar Gratis
-                        </a>
+                        <a href="{{ route('register') }}" class="pixel-btn honey px-btn sm">Daftar</a>
                     @endauth
 
-                    {{-- Tombol Menu Mobile/Tablet --}}
                     <button type="button"
                             @click="mobileMenuOpen = !mobileMenuOpen"
-                            class="lg:hidden w-9 h-9 rounded-xl bg-white/15 hover:bg-white/25 border border-white/25 grid place-items-center text-base shrink-0"
+                            class="lg:hidden pixel-btn square px-btn sm"
                             aria-label="Buka menu navigasi">
-                        <span x-show="!mobileMenuOpen">☰</span>
-                        <span x-show="mobileMenuOpen" x-cloak>✕</span>
+                        <svg aria-hidden="true" x-show="!mobileMenuOpen"><use href="#bars"/></svg>
+                        <span x-show="mobileMenuOpen" x-cloak class="text-2xl leading-none">×</span>
                     </button>
                 </div>
             </div>
 
-            {{-- Dropdown Menu Mobile/Tablet (< lg) --}}
-            <div x-show="mobileMenuOpen" x-cloak class="lg:hidden max-w-7xl mx-auto pt-3 pb-1 mt-2.5 border-t border-white/20 flex flex-wrap gap-2 text-xs font-bold">
-                <a href="{{ route('game.workbench') }}" class="px-3 py-1.5 rounded-full whitespace-nowrap {{ request()->routeIs('game.workbench') ? 'bg-white text-emerald-900' : 'bg-white/15 text-white' }}">🛠️ Main Studio</a>
-                <a href="{{ route('inventory.warehouse') }}" class="px-3 py-1.5 rounded-full whitespace-nowrap {{ request()->routeIs('inventory.warehouse') ? 'bg-white text-emerald-900' : 'bg-white/15 text-white' }}">♻️ Gudang Pilah</a>
-                <a href="{{ route('materials.index') }}" class="px-3 py-1.5 rounded-full whitespace-nowrap {{ request()->routeIs('materials.*') ? 'bg-white text-emerald-900' : 'bg-white/15 text-white' }}">📖 Ensiklopedia</a>
-                <a href="{{ route('blueprints.index') }}" class="px-3 py-1.5 rounded-full whitespace-nowrap {{ request()->routeIs('blueprints.*') ? 'bg-white text-emerald-900' : 'bg-white/15 text-white' }}">📘 Blueprint</a>
-                <a href="{{ route('tool-shop.index') }}" class="px-3 py-1.5 rounded-full whitespace-nowrap {{ request()->routeIs('tool-shop.*') ? 'bg-white text-emerald-900' : 'bg-white/15 text-white' }}">🛒 Tool Shop</a>
-                <a href="{{ route('leaderboard.index') }}" class="px-3 py-1.5 rounded-full whitespace-nowrap {{ request()->routeIs('leaderboard.*') ? 'bg-white text-emerald-900' : 'bg-white/15 text-white' }}">🏅 Peringkat</a>
+            <div x-show="mobileMenuOpen" x-cloak class="px-nav-drawer">
+                <a href="{{ route('game.workbench') }}" class="px-nav-link {{ request()->routeIs('game.workbench') ? 'active' : '' }}"><i class="sprite" data-icon="🔨"></i>Studio</a>
+                <a href="{{ route('inventory.warehouse') }}" class="px-nav-link {{ request()->routeIs('inventory.warehouse') ? 'active' : '' }}"><i class="sprite" data-icon="📦"></i>Gudang</a>
+                <a href="{{ route('materials.index') }}" class="px-nav-link {{ request()->routeIs('materials.*') ? 'active' : '' }}"><i class="sprite" data-icon="📰"></i>Ensiklopedia</a>
+                <a href="{{ route('blueprints.index') }}" class="px-nav-link {{ request()->routeIs('blueprints.*') ? 'active' : '' }}"><svg class="w-4 h-4 fill-current" aria-hidden="true"><use href="#book"/></svg>Blueprint</a>
+                <a href="{{ route('tool-shop.index') }}" class="px-nav-link {{ request()->routeIs('tool-shop.*') ? 'active' : '' }}"><i class="sprite" data-icon="✂️"></i>Tool Shop</a>
+                <a href="{{ route('leaderboard.index') }}" class="px-nav-link {{ request()->routeIs('leaderboard.*') ? 'active' : '' }}"><svg class="w-4 h-4 fill-current" aria-hidden="true"><use href="#trophy"/></svg>Peringkat</a>
                 @auth
-                    <a href="{{ route('achievements.index') }}" class="px-3 py-1.5 rounded-full whitespace-nowrap {{ request()->routeIs('achievements.*') ? 'bg-white text-emerald-900' : 'bg-white/15 text-white' }}">🏆 Lencana</a>
-                    <a href="{{ route('game.lobby') }}" class="sm:hidden px-3 py-1.5 rounded-full whitespace-nowrap {{ request()->routeIs('game.lobby') ? 'bg-white text-emerald-900' : 'bg-white/15 text-white' }}">🏠 Lobi</a>
+                    <a href="{{ route('achievements.index') }}" class="px-nav-link {{ request()->routeIs('achievements.*') ? 'active' : '' }}"><i class="sprite" data-icon="⬆️"></i>Lencana</a>
+                    <a href="{{ route('game.lobby') }}" class="px-nav-link sm:hidden">Lobi</a>
                 @endauth
             </div>
         </nav>
     @endunless
 
-    <main class="{{ $isFullGame ? 'h-full w-full overflow-hidden' : 'max-w-6xl mx-auto px-4 py-6 sm:py-8' }}">
+    <main class="{{ $isFullGame ? 'h-full w-full overflow-hidden' : 'max-w-7xl mx-auto px-4 sm:px-6 py-6 sm:py-8' }}">
         @if(!$isFullGame && session('success'))
-            <div class="mb-4 bg-emerald-100 border-2 border-emerald-400 text-emerald-900 font-bold px-4 py-2.5 rounded-2xl shadow-sm">
-                ✅ {{ session('success') }}
+            <div class="mb-5 px-well mint font-bold text-sm flex items-center gap-2 text-[#164726]">
+                <span>✓</span>
+                <span>{{ session('success') }}</span>
             </div>
         @endif
         @yield('content')

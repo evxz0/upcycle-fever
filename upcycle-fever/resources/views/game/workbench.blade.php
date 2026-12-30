@@ -84,9 +84,11 @@
     craftProgress: 0,
     craftedProduct: null,
 
-    // PBI-019: Modal Upcycling Blueprint (Fun-Fact & Nilai Guna)
+    // PBI-019: Modal Upcycling Blueprint (Fun-Fact & Nilai Guna) — dikumpulkan hingga akhir stage
     showBlueprintModal: false,
     blueprintData: null,
+    pendingBlueprints: [],
+    currentBlueprintIndex: 0,
 
     // F-05: State Kuis Pelanggan Spesial (PBI-013, PBI-014, PBI-015)
     specialCustomer: null,
@@ -562,14 +564,18 @@
                     quantity: item.quantity !== undefined ? item.quantity : 0
                 }));
             }
-            if (!this.stageEnded && data.show_blueprint_modal && data.blueprint) {
-                this.blueprintData = data.blueprint;
-                this.showBlueprintModal = true;
+            let blueprintSavedNote = '';
+            if (data.show_blueprint_modal && data.blueprint) {
+                const bpName = data.blueprint.craft_name || data.product.name;
+                if (!this.pendingBlueprints.some(bp => bp.craft_name === bpName)) {
+                    this.pendingBlueprints.push(data.blueprint);
+                    blueprintSavedNote = ' · Blueprint baru disimpan untuk akhir stage!';
+                }
             }
             const speedNote = (data.crafting_meta && data.crafting_meta.speed_bonus_percent > 0)
                 ? ` (⚡ LV${data.crafting_meta.tool_level} -${data.crafting_meta.speed_bonus_percent}%)`
                 : '';
-            this.showNotification(`✨ ${data.product.name} siap di Piring Saji!${speedNote}`, 'success');
+            this.showNotification(`✨ ${data.product.name} siap di Piring Saji!${speedNote}${blueprintSavedNote}`, 'success');
         } catch (e) {
             clearInterval(timerStep);
             this.showNotification('Terjadi kesalahan jaringan saat merakit.', 'error');
@@ -776,6 +782,28 @@
         if (Array.isArray(newlyUnlockedAchievements) && newlyUnlockedAchievements.length > 0) {
             this.queueUnlockedAchievements(newlyUnlockedAchievements);
         }
+    },
+
+    openPendingBlueprints() {
+        if (!this.pendingBlueprints.length) return;
+        this.currentBlueprintIndex = 0;
+        this.blueprintData = this.pendingBlueprints[0];
+        this.showBlueprintModal = true;
+    },
+
+    advanceBlueprintModal() {
+        if (this.currentBlueprintIndex + 1 < this.pendingBlueprints.length) {
+            this.currentBlueprintIndex++;
+            this.blueprintData = this.pendingBlueprints[this.currentBlueprintIndex];
+        } else {
+            this.showBlueprintModal = false;
+            this.blueprintData = null;
+        }
+    },
+
+    closeBlueprintModal() {
+        this.showBlueprintModal = false;
+        this.blueprintData = null;
     },
 
     queueUnlockedAchievements(achievements) {
@@ -1247,6 +1275,16 @@
             <template x-if="stageRecap">
                 @include('game.partials.eco-impact-report')
             </template>
+            <div x-show="stageRecap && pendingBlueprints.length > 0" class="px-4 sm:px-6 pb-2.5">
+                <button type="button"
+                        @click="openPendingBlueprints()"
+                        data-testid="open-stage-blueprints"
+                        class="pixel-btn mint w-full"
+                        style="font-size: 21px;">
+                    <svg aria-hidden="true"><use href="#book"/></svg>
+                    <span x-text="`Lihat ${pendingBlueprints.length} Blueprint Baru`"></span>
+                </button>
+            </div>
             <div x-show="stageRecap" class="flex flex-col sm:flex-row gap-3 px-4 sm:px-6">
                 <button type="button"
                         @click="restartStage(false)"
@@ -1351,61 +1389,65 @@
         </div>
     </div>
 
-    {{-- ═══ MODAL UPCYCLING BLUEPRINT (PBI-019 / F-07) ═══ --}}
-    <div x-show="showBlueprintModal && blueprintData" x-cloak style="z-index: 9999;" class="fixed inset-0 z-50 flex items-center justify-center bg-[#0d2d33]/80 backdrop-blur-sm p-4" data-testid="upcycling-blueprint-modal">
-        <div @click.away="showBlueprintModal = false" class="bg-[#fff8e7] rounded-[28px] shadow-[0_10px_0_#1b6b52,0_24px_48px_rgba(0,0,0,0.45)] max-w-md w-full p-6 space-y-4 border-4 border-emerald-500">
-            <div class="flex items-start justify-between gap-3">
-                <div class="flex items-center gap-3">
-                    <div class="w-14 h-14 rounded-2xl bg-emerald-100 border-2 border-emerald-400 flex items-center justify-center text-3xl shrink-0"
-                         x-text="blueprintData ? blueprintData.output_icon : '📘'"></div>
-                    <div>
-                        <span class="text-[11px] font-extrabold uppercase tracking-wider bg-emerald-100 text-emerald-800 px-2.5 py-0.5 rounded-full">
-                            📘 Upcycling Blueprint • Resep Baru!
-                        </span>
-                        <h3 class="font-display font-extrabold text-xl text-[#472b16] mt-1" x-text="blueprintData ? blueprintData.craft_name : ''"></h3>
-                    </div>
+    {{-- ═══ MODAL UPCYCLING BLUEPRINT (PBI-019 / F-07) — PIXEL ART, AKHIR STAGE ═══ --}}
+    <div x-show="showBlueprintModal && blueprintData" x-cloak style="z-index: 10000;" class="fixed inset-0 flex items-center justify-center bg-[#141c30]/75 p-4" data-testid="upcycling-blueprint-modal">
+        <div @click.away="closeBlueprintModal()" class="bp-modal-card max-w-md w-full">
+            <div class="bp-modal-head">
+                <div class="bp-icon-frame">
+                    <i class="sprite" :data-icon="blueprintData ? blueprintData.output_icon : '🪴'"></i>
                 </div>
-                <button type="button" @click="showBlueprintModal = false" class="text-gray-400 hover:text-gray-700 font-bold text-lg leading-none">✕</button>
+                <div class="min-w-0 flex-1">
+                    <div class="flex items-center flex-wrap gap-1.5 mb-1">
+                        <span class="bp-kicker">
+                            <svg class="w-4 h-4 shrink-0" aria-hidden="true"><use href="#book"/></svg>
+                            <span>Upcycling Blueprint</span>
+                        </span>
+                        <span x-show="pendingBlueprints.length > 1"
+                              class="bp-counter"
+                              x-text="`${currentBlueprintIndex + 1}/${pendingBlueprints.length}`"></span>
+                    </div>
+                    <h3 class="bp-title" x-text="blueprintData ? blueprintData.craft_name : ''"></h3>
+                </div>
+                <button type="button" @click="closeBlueprintModal()" class="pixel-btn square bp-close" aria-label="Tutup">×</button>
             </div>
 
-            <div class="space-y-3 text-left">
-                {{-- 1. Nama Kerajinan --}}
-                <div class="p-3 rounded-2xl bg-white border-2 border-emerald-200">
-                    <span class="text-[11px] font-extrabold uppercase text-emerald-700 block">Nama Kerajinan</span>
-                    <span class="font-bold text-sm text-gray-800" x-text="blueprintData ? blueprintData.craft_name : ''"></span>
+            <div class="bp-body">
+                <div class="bp-well">
+                    <span class="bp-label">Nama Kerajinan</span>
+                    <div class="bp-value" x-text="blueprintData ? blueprintData.craft_name : ''"></div>
                 </div>
 
-                {{-- 2. Bahan Dasar --}}
-                <div class="p-3 rounded-2xl bg-white border-2 border-amber-200">
-                    <span class="text-[11px] font-extrabold uppercase text-amber-700 block mb-1.5">Bahan Dasar</span>
-                    <div class="flex flex-wrap gap-1.5">
+                <div class="bp-well amber">
+                    <span class="bp-label">Bahan Dasar</span>
+                    <div class="flex flex-wrap gap-1.5 mt-1">
                         <template x-for="(mat, idx) in (blueprintData ? blueprintData.base_materials : [])" :key="idx">
-                            <span class="inline-flex items-center gap-1 text-xs font-bold bg-amber-50 text-amber-900 border border-amber-300 px-2.5 py-1 rounded-xl">
-                                <span x-text="mat.icon"></span>
+                            <span class="bp-chip">
+                                <i class="sprite" :data-icon="mat.icon"></i>
                                 <span x-text="`${mat.name} (x${mat.quantity})`"></span>
                             </span>
                         </template>
                     </div>
                 </div>
 
-                {{-- 3. Estimasi Nilai Guna --}}
-                <div class="p-3 rounded-2xl bg-white border-2 border-teal-200">
-                    <span class="text-[11px] font-extrabold uppercase text-teal-700 block">Estimasi Nilai Guna</span>
-                    <span class="font-bold text-sm text-teal-900" x-text="blueprintData ? blueprintData.estimated_utility_value : ''"></span>
+                <div class="bp-well teal">
+                    <span class="bp-label">Estimasi Nilai Guna</span>
+                    <div class="bp-value" x-text="blueprintData ? blueprintData.estimated_utility_value : ''"></div>
                 </div>
 
-                {{-- 4. Fakta Unik Pemanfaatan Limbah --}}
-                <div class="p-3.5 rounded-2xl bg-gradient-to-br from-emerald-50 to-teal-50 border-2 border-emerald-300">
-                    <span class="text-[11px] font-extrabold uppercase text-emerald-800 block mb-1">💡 Fakta Unik Pemanfaatan Limbah</span>
-                    <p class="text-xs text-emerald-950 leading-relaxed font-medium" x-text="blueprintData ? blueprintData.fun_fact : ''"></p>
+                <div class="bp-well mint">
+                    <span class="bp-label">Fakta Unik Pemanfaatan Limbah</span>
+                    <p class="bp-text" x-text="blueprintData ? blueprintData.fun_fact : ''"></p>
                 </div>
             </div>
 
-            <button type="button"
-                    @click="showBlueprintModal = false"
-                    class="w-full btn-tactile btn-green py-3 rounded-2xl font-display font-extrabold text-base">
-                Tutup & Lanjutkan Bermain 🚀
-            </button>
+            <div class="bp-foot">
+                <button type="button"
+                        @click="advanceBlueprintModal()"
+                        class="pixel-btn honey w-full"
+                        style="font-size: 24px;">
+                    <span x-text="currentBlueprintIndex + 1 < pendingBlueprints.length ? 'Blueprint Berikutnya ›' : 'Tutup Blueprint'"></span>
+                </button>
+            </div>
         </div>
     </div>
 

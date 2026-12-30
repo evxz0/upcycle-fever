@@ -38,6 +38,11 @@
     filter: '{{ $isLoggedIn ? 'unlocked' : 'all' }}',
     search: '',
     selectedBlueprint: null,
+    sprites: new Set(['🪙','🌱','✂️','🔫','🖌️','🔪','🧴','🧵','📦','🥫','🍾','⭕','📰','🛍️','🪴','✏️','💡','☕','🪔','👜','🗄️','🏺','⏳','🔨','⬆️']),
+
+    knownSprite(icon) {
+        return this.sprites.has(icon);
+    },
 
     get unlockedCount() {
         return this.recipes.filter(r => r.is_unlocked).length;
@@ -61,49 +66,50 @@
 }" class="space-y-6">
 
     {{-- Banner Header --}}
-    <div class="bg-gradient-to-r from-[#17796f] via-[#1f937e] to-[#26a678] text-white rounded-3xl p-6 sm:p-8 shadow-lg border-b-4 border-[#0f544d] flex flex-col md:flex-row md:items-center justify-between gap-6">
-        <div>
-            <div class="inline-flex items-center gap-2 bg-emerald-950/40 text-amber-200 px-3.5 py-1 rounded-full text-xs font-extrabold uppercase tracking-wider mb-3 border border-amber-300/30">
-                <span>📘 F-07 • Katalog Cetak Biru SDG 12</span>
+    <header class="px-banner">
+        <div class="flex flex-col md:flex-row md:items-center justify-between gap-5">
+            <div class="space-y-2">
+                <span class="px-banner-kicker">
+                    <svg class="w-4 h-4 fill-current shrink-0" aria-hidden="true"><use href="#book"/></svg>
+                    <span>F-07 • Katalog Cetak Biru SDG 12</span>
+                </span>
+                <h1>Galeri Upcycling Blueprint</h1>
+                <p class="max-w-2xl">
+                    Pelajari kembali resep kerajinan ramah lingkungan, bahan limbah dasar, perkakas yang dibutuhkan, serta fakta unik pemanfaatan limbah.
+                </p>
             </div>
-            <h1 class="font-display font-extrabold text-3xl sm:text-4xl tracking-tight">Galeri Upcycling Blueprint</h1>
-            <p class="text-emerald-50 mt-2 max-w-2xl text-sm leading-relaxed font-semibold">
-                Pelajari kembali resep kerajinan ramah lingkungan, bahan limbah dasar, perkakas yang dibutuhkan, serta fakta unik pemanfaatan limbah.
-            </p>
-        </div>
 
-        <div class="flex flex-wrap items-center gap-3 shrink-0">
-            @auth
-                <div class="bg-[#fff8e7] text-[#472b16] px-4 py-2.5 rounded-2xl border-2 border-amber-300 shadow font-extrabold text-sm">
-                    🔓 Terbuka: <span x-text="unlockedCount"></span> / <span x-text="recipes.length"></span>
-                </div>
-            @else
-                <div class="bg-[#fff8e7] text-[#472b16] px-4 py-2.5 rounded-2xl border-2 border-amber-300 shadow font-extrabold text-xs">
-                    🌍 Akses Publik Edukasi
-                </div>
-            @endauth
-            <a href="{{ route('game.workbench') }}" class="btn-tactile btn-gold px-4 py-2.5 rounded-2xl font-display font-extrabold text-sm flex items-center gap-2">
-                <span>🛠️</span> Ke Meja Kerja
-            </a>
+            <div class="flex flex-wrap items-center gap-3 shrink-0">
+                @auth
+                    <div class="px-well amber px-font text-2xl text-[#42252a]">
+                        Terbuka: <span x-text="unlockedCount"></span>/<span x-text="recipes.length"></span>
+                    </div>
+                @else
+                    <span class="px-badge gold" style="font-size: 18px; padding: 7px 12px;">Akses Publik Edukasi</span>
+                @endauth
+                <a href="{{ route('game.workbench') }}" class="pixel-btn honey px-btn sm">
+                    <i class="sprite" data-icon="🔨"></i>Ke Meja Kerja
+                </a>
+            </div>
         </div>
-    </div>
+    </header>
 
     {{-- Toolbar Filter & Search --}}
-    <div class="bg-white rounded-2xl p-4 sm:p-5 shadow-sm border-2 border-emerald-100 flex flex-col sm:flex-row items-center justify-between gap-4">
+    <div class="px-panel tight flex flex-col sm:flex-row items-center justify-between gap-3">
         <div class="flex flex-wrap gap-2 w-full sm:w-auto">
             @auth
                 <button type="button"
                         @click="filter = 'unlocked'"
-                        :class="filter === 'unlocked' ? 'bg-emerald-600 text-white shadow' : 'bg-emerald-50 text-emerald-900 hover:bg-emerald-100'"
-                        class="px-4 py-2 rounded-xl text-xs font-extrabold transition cursor-pointer">
-                    ✅ Sudah Dibuka (<span x-text="unlockedCount"></span>)
+                        :class="filter === 'unlocked' ? 'green' : ''"
+                        class="px-chip-btn">
+                    Sudah Dibuka (<span x-text="unlockedCount"></span>)
                 </button>
             @endauth
             <button type="button"
                     @click="filter = 'all'"
-                    :class="filter === 'all' ? 'bg-emerald-600 text-white shadow' : 'bg-emerald-50 text-emerald-900 hover:bg-emerald-100'"
-                    class="px-4 py-2 rounded-xl text-xs font-extrabold transition cursor-pointer">
-                📚 Semua Blueprint (<span x-text="recipes.length"></span>)
+                    :class="filter === 'all' ? 'green' : ''"
+                    class="px-chip-btn">
+                Semua Blueprint (<span x-text="recipes.length"></span>)
             </button>
         </div>
 
@@ -111,8 +117,8 @@
             <input type="text"
                    x-model="search"
                    placeholder="Cari nama produk atau bahan..."
-                   class="w-full border-2 border-emerald-200 rounded-xl pl-9 pr-4 py-2 text-xs font-bold focus:outline-none focus:border-emerald-500 bg-emerald-50/40">
-            <span class="absolute left-3 top-2.5 text-sm opacity-60">🔍</span>
+                   class="px-input pl-9">
+            <span class="absolute left-3 top-2.5 text-sm opacity-70">🔍</span>
         </div>
     </div>
 
@@ -121,134 +127,141 @@
         <template x-for="recipe in filteredRecipes" :key="recipe.id">
             <div @click="openDetail(recipe)"
                  data-testid="blueprint-card"
-                 class="bg-[#fffdf5] rounded-3xl p-5 border-3 transition cursor-pointer flex flex-col justify-between gap-4 hover:-translate-y-1"
-                 :class="recipe.is_unlocked ? 'border-emerald-300 shadow-[0_6px_0_#6ee7b7]' : 'border-gray-300 opacity-85 shadow-[0_6px_0_#d1d5db]'">
+                 class="px-card interactive cursor-pointer flex flex-col justify-between gap-4"
+                 :class="recipe.is_unlocked ? 'unlocked' : 'locked'">
 
                 <div class="space-y-3">
                     <div class="flex items-start justify-between gap-3">
-                        <div class="flex items-center gap-3">
-                            <div class="w-14 h-14 rounded-2xl bg-emerald-100 border-2 border-emerald-300 grid place-items-center text-3xl shrink-0"
-                                 x-text="recipe.output_icon"></div>
-                            <div>
-                                <h3 class="font-display font-extrabold text-lg text-[#472b16] leading-tight" x-text="recipe.name"></h3>
-                                <span class="text-[11px] font-bold text-emerald-700" x-text="recipe.tool ? `${recipe.tool.icon} ${recipe.tool.name}` : ''"></span>
+                        <div class="flex items-center gap-3 min-w-0">
+                            <div class="px-icon-box" :class="recipe.is_unlocked ? 'mint' : 'locked'">
+                                <i class="sprite" :data-icon="recipe.output_icon" x-show="knownSprite(recipe.output_icon)"></i>
+                                <span x-show="!knownSprite(recipe.output_icon)" x-text="recipe.output_icon"></span>
+                            </div>
+                            <div class="min-w-0">
+                                <h3 class="px-font text-2xl text-[#42252a] leading-tight break-words" x-text="recipe.name"></h3>
+                                <span class="text-xs font-extrabold text-[#1f6a47] inline-flex items-center gap-1 mt-0.5" x-show="recipe.tool">
+                                    <i class="sprite" :data-icon="recipe.tool?.icon" x-show="knownSprite(recipe.tool?.icon)"></i>
+                                    <span x-show="!knownSprite(recipe.tool?.icon)" x-text="recipe.tool?.icon"></span>
+                                    <span x-text="recipe.tool?.name"></span>
+                                </span>
                             </div>
                         </div>
 
-                        <span class="text-[10px] font-extrabold px-2.5 py-1 rounded-full shrink-0"
-                              :class="recipe.is_unlocked ? 'bg-emerald-100 text-emerald-800 border border-emerald-300' : 'bg-gray-100 text-gray-600 border border-gray-300'"
-                              x-text="recipe.is_unlocked ? '✅ Terbuka' : '🔒 Belum Dirakit'"></span>
+                        <span class="px-badge shrink-0"
+                              :class="recipe.is_unlocked ? 'green' : 'gray'"
+                              x-text="recipe.is_unlocked ? 'Terbuka' : 'Terkunci'"></span>
                     </div>
 
-                    <p class="text-xs font-semibold text-amber-950/75 leading-relaxed" x-text="recipe.description"></p>
+                    <p class="text-xs font-bold text-[#663c2d] leading-relaxed" x-text="recipe.description"></p>
 
-                    {{-- Bahan Dasar --}}
                     <div class="flex flex-wrap gap-1.5">
                         <template x-for="(ing, idx) in recipe.ingredients" :key="idx">
-                            <span class="inline-flex items-center gap-1 text-[11px] font-bold bg-amber-50 text-amber-900 border border-amber-200 px-2.5 py-1 rounded-xl">
-                                <span x-text="ing.icon"></span>
+                            <span class="px-badge amber" style="font-size: 15px;">
+                                <i class="sprite" :data-icon="ing.icon" x-show="knownSprite(ing.icon)"></i>
+                                <span x-show="!knownSprite(ing.icon)" x-text="ing.icon"></span>
                                 <span x-text="`${ing.name} x${ing.quantity}`"></span>
                             </span>
                         </template>
                     </div>
                 </div>
 
-                <div class="pt-3 border-t border-amber-200/70 flex items-center justify-between text-xs font-extrabold">
-                    <span class="text-teal-700" x-text="`🌱 +${recipe.eco_points} Eco • 🪙 +${recipe.coin_reward}`"></span>
-                    <span class="text-emerald-700 hover:underline">Lihat Detail →</span>
+                <div class="px-divider pt-3 flex items-center justify-between text-xs font-extrabold">
+                    <span class="px-font text-xl text-[#1f6a47] inline-flex items-center gap-2">
+                        <span class="inline-flex items-center gap-0.5"><i class="sprite" data-icon="🌱"></i>+<span x-text="recipe.eco_points"></span></span>
+                        <span class="inline-flex items-center gap-0.5 text-[#7a440d]"><i class="sprite" data-icon="🪙"></i>+<span x-text="recipe.coin_reward"></span></span>
+                    </span>
+                    <span class="px-font text-lg text-[#1f5c4e] hover:underline">Lihat Detail ›</span>
                 </div>
             </div>
         </template>
     </div>
 
     {{-- Empty State --}}
-    <div x-show="filteredRecipes.length === 0" x-cloak class="bg-white rounded-3xl p-10 text-center border-2 border-dashed border-emerald-200 space-y-3">
-        <div class="text-5xl">📘</div>
-        <h3 class="font-display font-extrabold text-xl text-[#472b16]">Belum ada blueprint yang cocok</h3>
-        <p class="text-xs font-semibold text-gray-500 max-w-md mx-auto">
+    <div x-show="filteredRecipes.length === 0" x-cloak class="px-panel text-center py-10 space-y-3">
+        <div class="text-4xl"><svg class="w-12 h-12 mx-auto fill-current" aria-hidden="true"><use href="#book"/></svg></div>
+        <h3 class="px-font text-3xl text-[#42252a]">Belum ada blueprint yang cocok</h3>
+        <p class="text-sm font-bold text-[#663c2d] max-w-md mx-auto">
             Coba rakit produk di Meja Kerja untuk membuka cetak biru pertamamu, atau ubah filter ke "Semua Blueprint".
         </p>
-        <div class="pt-2 flex justify-center gap-2">
-            <button type="button" @click="filter = 'all'; search = ''" class="btn-tactile btn-cyan px-4 py-2 rounded-xl text-xs font-extrabold">
+        <div class="pt-2 flex flex-wrap justify-center gap-2">
+            <button type="button" @click="filter = 'all'; search = ''" class="px-chip-btn blue">
                 Tampilkan Semua Blueprint
             </button>
-            <a href="{{ route('game.workbench') }}" class="btn-tactile btn-green px-4 py-2 rounded-xl text-xs font-extrabold">
-                🛠️ Pergi ke Meja Kerja
+            <a href="{{ route('game.workbench') }}" class="pixel-btn mint px-btn sm">
+                <i class="sprite" data-icon="🔨"></i>Ke Meja Kerja
             </a>
         </div>
     </div>
 
-    {{-- Modal Rincian Blueprint (PBI-020 AC 2) --}}
-    <div x-show="selectedBlueprint" x-cloak style="z-index: 9999;" class="fixed inset-0 z-50 flex items-center justify-center bg-[#0d2d33]/80 backdrop-blur-sm p-4" data-testid="blueprint-detail-modal">
-        <div @click.away="selectedBlueprint = null" class="bg-[#fff8e7] rounded-[28px] shadow-[0_10px_0_#1b6b52,0_24px_48px_rgba(0,0,0,0.45)] max-w-lg w-full p-6 space-y-4 border-4 border-emerald-500 max-h-[90vh] overflow-y-auto">
+    {{-- Modal Rincian Blueprint --}}
+    <div x-show="selectedBlueprint" x-cloak style="z-index: 9999;" class="fixed inset-0 z-50 flex items-center justify-center px-modal-backdrop p-4" data-testid="blueprint-detail-modal">
+        <div @click.away="selectedBlueprint = null" class="px-modal-card max-w-lg w-full p-6 space-y-4 max-h-[90vh] overflow-y-auto">
             <div class="flex items-start justify-between gap-3">
                 <div class="flex items-center gap-3">
-                    <div class="w-14 h-14 rounded-2xl bg-emerald-100 border-2 border-emerald-400 grid place-items-center text-3xl shrink-0"
-                         x-text="selectedBlueprint ? selectedBlueprint.output_icon : '📘'"></div>
+                    <div class="px-icon-box mint">
+                        <i class="sprite" :data-icon="selectedBlueprint?.output_icon" x-show="selectedBlueprint && knownSprite(selectedBlueprint.output_icon)"></i>
+                        <span x-show="selectedBlueprint && !knownSprite(selectedBlueprint.output_icon)" x-text="selectedBlueprint?.output_icon"></span>
+                    </div>
                     <div>
-                        <span class="text-[11px] font-extrabold uppercase tracking-wider bg-emerald-100 text-emerald-800 px-2.5 py-0.5 rounded-full">
-                            📘 Detail Upcycling Blueprint
-                        </span>
-                        <h3 class="font-display font-extrabold text-xl text-[#472b16] mt-1" x-text="selectedBlueprint ? selectedBlueprint.name : ''"></h3>
+                        <span class="px-badge mint">Detail Upcycling Blueprint</span>
+                        <h3 class="px-font text-3xl text-[#42252a] mt-1 leading-none" x-text="selectedBlueprint ? selectedBlueprint.name : ''"></h3>
                     </div>
                 </div>
-                <button type="button" @click="selectedBlueprint = null" class="text-gray-400 hover:text-gray-700 font-bold text-lg leading-none">✕</button>
+                <button type="button" @click="selectedBlueprint = null" class="pixel-btn square px-btn sm" aria-label="Tutup detail">×</button>
             </div>
 
             <div class="space-y-3 text-left" x-show="selectedBlueprint">
-                {{-- Bahan & Alat --}}
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                    <div class="p-3 rounded-2xl bg-white border-2 border-amber-200">
-                        <span class="text-[11px] font-extrabold uppercase text-amber-700 block mb-1.5">Bahan Limbah</span>
+                    <div class="px-well amber">
+                        <span class="px-font text-lg text-[#7a440d] block mb-1.5">Bahan Limbah</span>
                         <div class="flex flex-wrap gap-1.5">
                             <template x-for="(mat, idx) in (selectedBlueprint ? selectedBlueprint.ingredients : [])" :key="idx">
-                                <span class="inline-flex items-center gap-1 text-xs font-bold bg-amber-50 text-amber-900 border border-amber-300 px-2 py-0.5 rounded-xl">
-                                    <span x-text="mat.icon"></span>
+                                <span class="px-badge" style="font-size: 15px;">
+                                    <i class="sprite" :data-icon="mat.icon" x-show="knownSprite(mat.icon)"></i>
+                                    <span x-show="!knownSprite(mat.icon)" x-text="mat.icon"></span>
                                     <span x-text="`${mat.name} (x${mat.quantity})`"></span>
                                 </span>
                             </template>
                         </div>
                     </div>
 
-                    <div class="p-3 rounded-2xl bg-white border-2 border-sky-200">
-                        <span class="text-[11px] font-extrabold uppercase text-sky-700 block mb-1.5">Alat Kerja</span>
-                        <div class="flex items-center gap-2 text-xs font-extrabold text-sky-950" x-show="selectedBlueprint && selectedBlueprint.tool">
-                            <span class="text-xl" x-text="selectedBlueprint?.tool?.icon"></span>
+                    <div class="px-well sky">
+                        <span class="px-font text-lg text-[#174c75] block mb-1.5">Alat Kerja</span>
+                        <div class="flex items-center gap-2 text-xs font-extrabold text-[#153e5c]" x-show="selectedBlueprint && selectedBlueprint.tool">
+                            <span class="text-2xl">
+                                <i class="sprite" :data-icon="selectedBlueprint?.tool?.icon" x-show="knownSprite(selectedBlueprint?.tool?.icon)"></i>
+                                <span x-show="!knownSprite(selectedBlueprint?.tool?.icon)" x-text="selectedBlueprint?.tool?.icon"></span>
+                            </span>
                             <div>
-                                <span class="block" x-text="selectedBlueprint?.tool?.name"></span>
-                                <span class="text-[10px] text-sky-600 capitalize" x-text="`Aksi: ${selectedBlueprint?.tool?.action_type}`"></span>
+                                <span class="px-font text-xl block leading-none" x-text="selectedBlueprint?.tool?.name"></span>
+                                <span class="text-[11px] capitalize" x-text="`Aksi: ${selectedBlueprint?.tool?.action_type}`"></span>
                             </div>
                         </div>
                     </div>
                 </div>
 
-                {{-- Panduan Langkah Daur Ulang --}}
-                <div class="p-3.5 rounded-2xl bg-white border-2 border-emerald-200 space-y-1.5">
-                    <span class="text-[11px] font-extrabold uppercase text-emerald-700 block">🛠️ Panduan Langkah Daur Ulang</span>
-                    <p class="text-xs font-semibold text-gray-700 leading-relaxed" x-text="selectedBlueprint ? selectedBlueprint.description : ''"></p>
-                    <ol class="list-decimal list-inside text-xs font-semibold text-emerald-900 space-y-0.5 pt-1">
+                <div class="px-well space-y-1.5">
+                    <span class="px-font text-lg text-[#1f6a47] block">Panduan Langkah Daur Ulang</span>
+                    <p class="text-xs font-bold text-[#42252a] leading-relaxed" x-text="selectedBlueprint ? selectedBlueprint.description : ''"></p>
+                    <ol class="list-decimal list-inside text-xs font-bold text-[#1f5c4e] space-y-0.5 pt-1">
                         <li>Siapkan bahan limbah yang tertera dari keranjang inventaris.</li>
                         <li>Pilih alat <strong x-text="selectedBlueprint?.tool?.name"></strong> di stasiun perkakas.</li>
                         <li>Tekan <strong>Rakit Produk</strong> untuk menghasilkan <strong x-text="selectedBlueprint?.name"></strong>.</li>
                     </ol>
                 </div>
 
-                {{-- Estimasi Nilai Guna --}}
-                <div class="p-3 rounded-2xl bg-white border-2 border-teal-200">
-                    <span class="text-[11px] font-extrabold uppercase text-teal-700 block">Estimasi Nilai Guna</span>
-                    <span class="font-bold text-sm text-teal-900" x-text="selectedBlueprint ? selectedBlueprint.estimated_utility_value : ''"></span>
+                <div class="px-well teal">
+                    <span class="px-font text-lg text-[#145448] block">Estimasi Nilai Guna</span>
+                    <span class="font-bold text-sm text-[#104238]" x-text="selectedBlueprint ? selectedBlueprint.estimated_utility_value : ''"></span>
                 </div>
 
-                {{-- Fakta Unik SDG 12 --}}
-                <div class="p-3.5 rounded-2xl bg-gradient-to-br from-emerald-50 to-teal-50 border-2 border-emerald-300">
-                    <span class="text-[11px] font-extrabold uppercase text-emerald-800 block mb-1">💡 Fakta Unik Edukasi SDG 12</span>
-                    <p class="text-xs text-emerald-950 leading-relaxed font-medium" x-text="selectedBlueprint ? selectedBlueprint.fun_fact : ''"></p>
+                <div class="px-well mint">
+                    <span class="px-font text-lg text-[#1b5e2d] block mb-1">Fakta Unik Edukasi SDG 12</span>
+                    <p class="text-xs font-bold text-[#184725] leading-relaxed" x-text="selectedBlueprint ? selectedBlueprint.fun_fact : ''"></p>
                 </div>
             </div>
 
-            <button type="button"
-                    @click="selectedBlueprint = null"
-                    class="w-full btn-tactile btn-green py-3 rounded-2xl font-display font-extrabold text-base">
+            <button type="button" @click="selectedBlueprint = null" class="pixel-btn honey px-btn w-full">
                 Tutup Detail
             </button>
         </div>

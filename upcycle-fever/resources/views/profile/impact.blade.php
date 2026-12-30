@@ -2,26 +2,39 @@
 @section('title', 'Riwayat Eco-Impact')
 
 @section('content')
-<div class="max-w-2xl mx-auto py-6 space-y-4">
-    <a href="{{ route('profile.show') }}" class="text-sm font-extrabold hover:underline">← Profil Pemain</a>
-    <h1 class="font-display font-extrabold text-3xl">Riwayat Eco-Impact</h1>
+<div class="max-w-3xl mx-auto space-y-5">
+    <header class="px-banner flex flex-wrap items-center justify-between gap-4">
+        <div class="space-y-1">
+            <span class="px-banner-kicker"><i class="sprite" data-icon="🌱"></i> Laporan Dampak SDG 12</span>
+            <h1>Riwayat Eco-Impact</h1>
+        </div>
+        <a href="{{ route('profile.show') }}" class="pixel-btn px-btn sm">
+            <svg aria-hidden="true"><use href="#back"/></svg>Profil
+        </a>
+    </header>
+
     @forelse($reports as $recap)
-        <details @if($loop->first) open @endif class="bg-[#fff8e7] border-2 border-amber-300 shadow-md rounded-3xl overflow-hidden">
-            <summary class="cursor-pointer font-bold py-3 px-5 text-sm hover:bg-amber-100">
-                <span class="float-right text-teal-800">{{ $recap['total_score'] }} poin</span>
-                Stage {{ $recap['stage_number'] }} · {{ $recap['date'] }}
+        <details @if($loop->first) open @endif class="px-card p-0 overflow-hidden">
+            <summary class="cursor-pointer px-font text-2xl py-3 px-5 bg-[#ffe9ad] hover:bg-[#ffdf85] border-b-2 border-[#d99555] flex items-center justify-between gap-3">
+                <span>Stage {{ $recap['stage_number'] }} • {{ $recap['date'] }}</span>
+                <span class="px-badge green">{{ $recap['total_score'] }} poin</span>
             </summary>
             <article x-data="{ stageRecap: @js($recap) }">
                 @include('game.partials.eco-impact-report')
             </article>
         </details>
     @empty
-        <div class="rounded-3xl text-center bg-white p-8 shadow-md">
-            <p class="text-4xl mb-3" aria-hidden="true">🌱</p>
-            <p class="font-bold">Selesaikan satu stage untuk melihat laporan pertamamu.</p>
-            <a href="{{ route('game.workbench') }}" class="inline-block mt-5 btn-tactile btn-green rounded-xl py-2 px-5 font-bold">Buka Studio</a>
+        <div class="px-panel text-center py-10 space-y-3">
+            <div class="text-5xl"><i class="sprite" data-icon="🌱"></i></div>
+            <p class="px-font text-2xl text-[#42252a]">Selesaikan satu stage untuk melihat laporan pertamamu.</p>
+            <a href="{{ route('game.workbench') }}" class="pixel-btn mint px-btn sm">
+                <i class="sprite" data-icon="🔨"></i>Buka Studio
+            </a>
         </div>
     @endforelse
-    {{ $reports->links() }}
+
+    <div class="text-sm font-bold text-[#fff1c9]">
+        {{ $reports->links() }}
+    </div>
 </div>
 @endsection
