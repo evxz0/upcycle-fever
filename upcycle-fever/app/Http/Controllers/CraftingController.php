@@ -19,16 +19,18 @@ class CraftingController extends Controller
     public function apiCraft(Request $request): JsonResponse
     {
         $validated = $request->validate([
-            'material_ids'   => 'required|array|min:1|max:4',
+            'material_ids' => 'required|array|min:1|max:4',
             'material_ids.*' => 'integer|exists:materials,id',
-            'tool_id'        => 'required|integer|exists:tools,id',
+            'tool_id' => 'required|integer|exists:tools,id',
+            'stage_session_id' => 'nullable|integer|min:1',
         ]);
 
         $userId = auth()->id();
         $result = $this->craftingService->craft(
             $userId,
             $validated['material_ids'],
-            $validated['tool_id']
+            $validated['tool_id'],
+            $validated['stage_session_id'] ?? null
         );
 
         $status = $result['success'] ? 200 : 422;
@@ -45,8 +47,8 @@ class CraftingController extends Controller
 
         return response()->json([
             'success' => true,
-            'count'   => $recipes->count(),
-            'data'    => $recipes,
+            'count' => $recipes->count(),
+            'data' => $recipes,
         ]);
     }
 
@@ -59,9 +61,8 @@ class CraftingController extends Controller
 
         return response()->json([
             'success' => true,
-            'count'   => count($tools),
-            'data'    => $tools,
+            'count' => count($tools),
+            'data' => $tools,
         ]);
     }
 }
-

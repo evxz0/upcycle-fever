@@ -24,6 +24,15 @@
         </div>
     </div>
 
+    <a href="{{ route('profile.impact') }}" class="flex items-center gap-3 mb-6 p-4 bg-teal-800 hover:bg-teal-900 rounded-2xl text-white shadow-md">
+        <span class="text-3xl" aria-hidden="true">🌱</span>
+        <span class="flex-1">
+            <strong class="font-display text-lg block">Riwayat Eco-Impact</strong>
+            <span class="text-sm text-teal-100">Lihat skor, bahan terolah, dan estimasi emisi tiap stage.</span>
+        </span>
+        <span aria-hidden="true" class="text-2xl">→</span>
+    </a>
+
     {{-- Flash Messages --}}
     @if(session('success'))
     <div class="bg-green-50 border border-green-300 text-green-800 rounded-xl px-4 py-3 mb-4 text-sm flex items-center gap-2">

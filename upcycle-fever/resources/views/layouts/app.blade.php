@@ -4,7 +4,7 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="csrf-token" content="{{ csrf_token() }}">
-    <title>{{ config('app.name', 'Upcycle Fever') }} - @yield('title', 'Eco-Crafting Studio')</title>
+    <title>@yield('title', 'Eco-Crafting Studio'){{ request()->routeIs('home') ? '' : ' — Upcycle Fever' }}</title>
 
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -117,11 +117,15 @@
             background-size: 64px 64px, 80px 80px, 100% 100%;
         }
     </style>
+    @php
+        $isFullGame = request()->routeIs('home', 'login', 'register', 'game.lobby', 'game.workbench', 'game.trial');
+    @endphp
+    @if($isFullGame)
+        <link rel="preload" href="{{ asset('title/jersey-10.woff2') }}" as="font" type="font/woff2" crossorigin>
+        <link rel="stylesheet" href="{{ asset('title/screen.css') }}">
+    @endif
     @stack('styles')
 </head>
-@php
-    $isFullGame = request()->routeIs('game.workbench', 'game.trial');
-@endphp
 <body class="{{ $isFullGame ? 'h-dvh w-screen overflow-hidden m-0 p-0 select-none' : 'bg-portal-pattern min-h-screen' }}">
 
     @unless($isFullGame)

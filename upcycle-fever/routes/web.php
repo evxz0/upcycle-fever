@@ -1,23 +1,23 @@
 <?php
 
-use App\Http\Controllers\AuthController;
+use App\Http\Controllers\AchievementController;
 use App\Http\Controllers\Admin\AdminController;
+use App\Http\Controllers\AuthController;
 use App\Http\Controllers\BlueprintController;
-use App\Http\Controllers\MaterialController;
 use App\Http\Controllers\CraftingController;
+use App\Http\Controllers\EcoTrendController;
+use App\Http\Controllers\InventoryController;
+use App\Http\Controllers\LeaderboardController;
+use App\Http\Controllers\MaterialController;
+use App\Http\Controllers\ProfileController;
+use App\Http\Controllers\QuizController;
 use App\Http\Controllers\ServingController;
 use App\Http\Controllers\StageController;
-use App\Http\Controllers\QuizController;
-use App\Http\Controllers\AchievementController;
-use App\Http\Controllers\LeaderboardController;
-use App\Http\Controllers\ProfileController;
-use App\Http\Controllers\InventoryController;
-use App\Http\Controllers\EcoTrendController;
 use App\Http\Controllers\ToolShopController;
 use Illuminate\Support\Facades\Route;
 
 // Home
-Route::get('/', fn() => view('home'))->name('home');
+Route::get('/', fn () => view('home'))->name('home');
 
 // PBI-028: Papan Peringkat Global Publik (akses tanpa login)
 Route::get('/leaderboard', [LeaderboardController::class, 'index'])->name('leaderboard.index');
@@ -102,17 +102,18 @@ Route::post('/logout', [AuthController::class, 'logout'])->name('logout')->middl
 // Guest trial
 Route::get('/guest/start', [AuthController::class, 'startGuest'])->name('guest.start');
 Route::middleware('guest.trial')->group(function () {
-    Route::get('/game/trial', fn() => view('game.trial'))->name('game.trial');
+    Route::get('/game/trial', fn () => view('game.trial'))->name('game.trial');
     Route::post('/game/trial/complete', [AuthController::class, 'completeTrial'])->name('guest.trial.complete');
 });
 Route::get('/game/check-trial', [AuthController::class, 'checkGuestTrial'])->name('guest.check');
 
 // Player
 Route::middleware('auth')->group(function () {
-    Route::get('/game/lobby', fn() => view('game.lobby'))->name('game.lobby');
+    Route::get('/game/lobby', fn () => view('game.lobby'))->name('game.lobby');
 
     // F-01: Profile Management
     Route::get('/profile', [ProfileController::class, 'show'])->name('profile.show');
+    Route::get('/profile/eco-impact', [ProfileController::class, 'impact'])->name('profile.impact');
     Route::put('/profile', [ProfileController::class, 'update'])->name('profile.update');
 
     // PBI-029: Galeri Lencana dan Daftar Pencapaian

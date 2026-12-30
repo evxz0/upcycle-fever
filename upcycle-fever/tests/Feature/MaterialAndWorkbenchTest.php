@@ -110,7 +110,7 @@ class MaterialAndWorkbenchTest extends TestCase
         $response = $this->actingAs($player)->get(route('game.workbench'));
         $response->assertStatus(200);
         $response->assertSee('Meja Kerja Perakitan');
-        $response->assertSee('Workbench Slots');
+        $response->assertSee('aria-label="Slot bahan"', false);
         $response->assertSee('Inventaris Bahan Sampah Pemain');
     }
 

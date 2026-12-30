@@ -9,6 +9,7 @@ use Illuminate\Support\Facades\Log;
 class GeminiService
 {
     private string $apiKey;
+
     private string $baseUrl = 'https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent';
 
     public function __construct()
@@ -25,11 +26,12 @@ class GeminiService
     {
         if (empty($this->apiKey)) {
             Log::info('GeminiService: API key kosong, gunakan fallback statis.');
+
             return $this->staticOrderFallback($availableRecipes);
         }
 
-        $recipeList = collect($availableRecipes)->map(fn($r) => [
-            'id'   => $r['id'],
+        $recipeList = collect($availableRecipes)->map(fn ($r) => [
+            'id' => $r['id'],
             'name' => $r['name'],
             'icon' => $r['icon'] ?? '🎁',
         ])->values()->toJson();
@@ -59,9 +61,9 @@ PROMPT;
             $response = Http::timeout(5)->post("{$this->baseUrl}?key={$this->apiKey}", [
                 'contents' => [['parts' => [['text' => $prompt]]]],
                 'generationConfig' => [
-                    'temperature'     => 0.9,
+                    'temperature' => 0.9,
                     'maxOutputTokens' => 1000,
-                    'thinkingConfig'  => [
+                    'thinkingConfig' => [
                         'thinkingBudget' => 0,
                     ],
                 ],
@@ -77,19 +79,20 @@ PROMPT;
                 if (json_last_error() === JSON_ERROR_NONE && isset($data['recipe_id'])) {
                     // Validasi recipe_id ada di daftar
                     $validIds = array_column($availableRecipes, 'id');
-                    if (!in_array($data['recipe_id'], $validIds)) {
+                    if (! in_array($data['recipe_id'], $validIds)) {
                         $data['recipe_id'] = $validIds[array_rand($validIds)] ?? null;
                     }
 
                     Log::info('GeminiService: Berhasil generate pesanan dinamis.', ['customer' => $data['customer_name']]);
                     $data['is_fallback'] = false;
+
                     return array_merge($this->staticOrderFallback($availableRecipes), $data);
                 }
             }
 
             Log::warning('GeminiService: Response tidak valid, gunakan fallback.', [
                 'status' => $response->status(),
-                'body'   => substr($response->body(), 0, 500),
+                'body' => substr($response->body(), 0, 500),
             ]);
         } catch (\Throwable $e) {
             Log::warning('GeminiService: Timeout/error, gunakan fallback.', ['error' => $e->getMessage()]);
@@ -129,7 +132,7 @@ PROMPT;
         $persona = $personas[array_rand($personas)];
 
         // Pilih resep dari daftar yang diberikan, atau dari DB sebagai fallback terakhir
-        if (!empty($availableRecipes)) {
+        if (! empty($availableRecipes)) {
             $recipe = $availableRecipes[array_rand($availableRecipes)];
             $recipeId = $recipe['id'];
         } else {
@@ -138,14 +141,14 @@ PROMPT;
         }
 
         return [
-            'customer_name'           => $persona['name'],
-            'customer_avatar'         => $persona['avatar'],
-            'recipe_id'               => $recipeId,
-            'difficulty'              => 'mudah',
-            'dialog'                  => $dialogs[array_rand($dialogs)],
+            'customer_name' => $persona['name'],
+            'customer_avatar' => $persona['avatar'],
+            'recipe_id' => $recipeId,
+            'difficulty' => 'mudah',
+            'dialog' => $dialogs[array_rand($dialogs)],
             'estimated_utility_value' => 'Bernilai guna fungsional & ramah lingkungan',
-            'fun_fact'                => 'Mengubah limbah menjadi kerajinan membantu mengurangi timbunan sampah TPA dan mendukung SDG 12.',
-            'is_fallback'             => true,
+            'fun_fact' => 'Mengubah limbah menjadi kerajinan membantu mengurangi timbunan sampah TPA dan mendukung SDG 12.',
+            'is_fallback' => true,
         ];
     }
 
@@ -160,7 +163,7 @@ PROMPT;
     ): array {
         $default = [
             'estimated_utility_value' => $fallbackUtility ?: 'Rp 20.000 – Rp 40.000 (Produk Upcycling Fungsional)',
-            'fun_fact'                => $fallbackFunFact ?: 'Upcycling limbah rumah tangga memperpanjang siklus hidup material dan mengurangi sampah di TPA (SDG 12).',
+            'fun_fact' => $fallbackFunFact ?: 'Upcycling limbah rumah tangga memperpanjang siklus hidup material dan mengurangi sampah di TPA (SDG 12).',
         ];
 
         if (empty($this->apiKey)) {
@@ -181,9 +184,9 @@ PROMPT;
             $response = Http::timeout(5)->post("{$this->baseUrl}?key={$this->apiKey}", [
                 'contents' => [['parts' => [['text' => $prompt]]]],
                 'generationConfig' => [
-                    'temperature'     => 0.7,
+                    'temperature' => 0.7,
                     'maxOutputTokens' => 500,
-                    'thinkingConfig'  => ['thinkingBudget' => 0],
+                    'thinkingConfig' => ['thinkingBudget' => 0],
                 ],
             ]);
 
@@ -192,15 +195,15 @@ PROMPT;
                 $text = preg_replace('/```json\s*|\s*```/', '', trim($text));
                 $data = json_decode($text, true);
 
-                if (json_last_error() === JSON_ERROR_NONE && !empty($data['fun_fact'])) {
+                if (json_last_error() === JSON_ERROR_NONE && ! empty($data['fun_fact'])) {
                     return [
                         'estimated_utility_value' => $data['estimated_utility_value'] ?? $default['estimated_utility_value'],
-                        'fun_fact'                => $data['fun_fact'],
+                        'fun_fact' => $data['fun_fact'],
                     ];
                 }
             }
         } catch (\Throwable $e) {
-            Log::warning('GeminiService::generateBlueprint failed: ' . $e->getMessage());
+            Log::warning('GeminiService::generateBlueprint failed: '.$e->getMessage());
         }
 
         return $default;
@@ -216,16 +219,20 @@ PROMPT;
         }
 
         try {
-            $response = Http::timeout(5)->post("{$this->baseUrl}?key={$this->apiKey}", [
-                'contents' => [['parts' => [['text' => $prompt]]]],
-            ]);
+            $response = Http::withHeaders(['x-goog-api-key' => $this->apiKey])
+                ->withOptions(['verify' => config('services.gemini.ca_bundle') ?: true])
+                ->timeout(5)
+                ->post('https://generativelanguage.googleapis.com/v1beta/models/gemini-flash-lite-latest:generateContent', [
+                    'contents' => [['parts' => [['text' => $prompt]]]],
+                ]);
 
             if ($response->successful()) {
                 $text = $response->json('candidates.0.content.parts.0.text', '');
+
                 return ['text' => $text];
             }
         } catch (\Throwable $e) {
-            Log::warning('GeminiService::generate failed: ' . $e->getMessage());
+            Log::warning('GeminiService::generate failed', ['exception' => $e::class]);
         }
 
         return $fallback ?: ['text' => 'Konten tidak tersedia saat ini. Coba lagi nanti.'];
