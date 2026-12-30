@@ -2,10 +2,13 @@
 
 namespace Tests\Feature;
 
+use App\Models\Achievement;
 use App\Models\StageSession;
 use App\Models\User;
+use App\Models\UserAchievement;
 use Database\Seeders\AchievementSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Carbon;
 use Tests\TestCase;
 
 class PublicLeaderboardTest extends TestCase
@@ -182,5 +185,52 @@ class PublicLeaderboardTest extends TestCase
         // Verifikasi tujuan tombol CTA dapat diakses oleh tamu
         $registerResponse = $this->get(route('register'));
         $registerResponse->assertStatus(200);
+    }
+
+    /**
+     * Pemain yang sudah login melihat status aktual (Diraih/Terkunci & progres) pada 4 preview lencana.
+     */
+    public function test_authenticated_player_sees_their_unlocked_achievements_in_leaderboard_preview(): void
+    {
+        $player = User::factory()->create([
+            'role'       => 'player',
+            'is_active'  => true,
+            'coins'      => 300,
+            'eco_points' => 250,
+        ]);
+
+        $firstUpcycle = Achievement::where('code', 'first_upcycle')->firstOrFail();
+        $ecoGuardian  = Achievement::where('code', 'eco_guardian_200')->firstOrFail();
+
+        UserAchievement::create([
+            'user_id'        => $player->id,
+            'achievement_id' => $firstUpcycle->id,
+            'achieved_at'    => Carbon::create(2026, 12, 30, 14, 0, 0),
+        ]);
+        UserAchievement::create([
+            'user_id'        => $player->id,
+            'achievement_id' => $ecoGuardian->id,
+            'achieved_at'    => Carbon::create(2026, 12, 30, 14, 15, 0),
+        ]);
+
+        $res = $this->actingAs($player)->getJson(route('api.leaderboard.index'));
+        $res->assertStatus(200)->assertJsonCount(4, 'achievement_previews');
+
+        $previews = collect($res->json('achievement_previews'));
+
+        $first = $previews->firstWhere('code', 'first_upcycle');
+        $this->assertTrue($first['is_unlocked']);
+        $this->assertEquals('unlocked', $first['status']);
+        $this->assertEquals('Diraih', $first['status_label']);
+        $this->assertEquals('30 Des 2026', $first['achieved_at_formatted']);
+
+        $eco = $previews->firstWhere('code', 'eco_guardian_200');
+        $this->assertTrue($eco['is_unlocked']);
+        $this->assertEquals('Diraih', $eco['status_label']);
+
+        $plastic = $previews->firstWhere('code', 'recycle_plastic_bottles_50');
+        $this->assertFalse($plastic['is_unlocked']);
+        $this->assertEquals('Terkunci', $plastic['status_label']);
+        $this->assertEquals('0/50', $plastic['progress_text']);
     }
 }

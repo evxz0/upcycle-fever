@@ -188,7 +188,7 @@
             </div>
         </section>
 
-        {{-- PREVIEW 4 LENCANA TERKUNCI --}}
+        {{-- PREVIEW 4 LENCANA (Terkunci untuk Tamu, Status Aktual untuk Pemain Login) --}}
         <section x-show="achievementPreviews.length > 0"
                  data-testid="leaderboard-achievement-preview"
                  aria-label="Preview Lencana Pencapaian"
@@ -198,7 +198,11 @@
                     <span class="px-badge dark mb-1">Preview Pencapaian</span>
                     <h2 class="px-section-title block">Tantangan Lencana Menantimu</h2>
                     <p class="text-sm font-bold text-[#fff1c9] drop-shadow-[0_1px_0_#2e1820]">
-                        Masuk atau daftar akun untuk membuka lencana ramah lingkungan dan mencatat progresmu secara resmi.
+                        @auth
+                            Pantau lencana ramah lingkungan yang sudah kamu raih dan tuntaskan tantangan berikutnya di studio!
+                        @else
+                            Masuk atau daftar akun untuk membuka lencana ramah lingkungan dan mencatat progresmu secara resmi.
+                        @endauth
                     </p>
                 </div>
                 @auth
@@ -211,36 +215,71 @@
             <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
                 <template x-for="badge in achievementPreviews" :key="badge.code">
                     <article :data-testid="`preview-achievement-${badge.code}`"
-                             data-status="locked"
-                             class="px-card locked flex flex-col justify-between gap-3">
+                             :data-status="badge.status"
+                             :class="badge.is_unlocked ? 'unlocked interactive' : 'locked'"
+                             class="px-card flex flex-col justify-between gap-3">
                         <div class="space-y-3">
                             <div class="flex items-start justify-between gap-2">
                                 <div class="relative shrink-0">
-                                    <div class="px-icon-box locked">
-                                        <span class="grayscale opacity-60" x-text="badge.icon"></span>
+                                    <div class="px-icon-box" :class="badge.is_unlocked ? 'mint' : 'locked'">
+                                        <span :class="badge.is_unlocked ? '' : 'grayscale opacity-60'" x-text="badge.icon"></span>
                                     </div>
-                                    <span title="Lencana Terkunci"
+
+                                    <span x-show="!badge.is_unlocked"
+                                          title="Lencana Terkunci"
                                           class="absolute -bottom-2 -right-2 px-badge dark"
                                           style="font-size: 12px; padding: 1px 4px;">🔒</span>
+
+                                    <span x-show="badge.is_unlocked"
+                                          title="Lencana Diraih"
+                                          class="absolute -bottom-2 -right-2 px-badge green"
+                                          style="font-size: 12px; padding: 1px 5px;">✓</span>
                                 </div>
 
-                                <span class="px-badge gray shrink-0" x-text="badge.status_label">Terkunci</span>
+                                <span :class="badge.is_unlocked ? 'gold' : 'gray'"
+                                      class="px-badge shrink-0"
+                                      x-text="badge.status_label">Terkunci</span>
                             </div>
 
                             <div>
-                                <h3 class="px-font text-2xl text-[#4c423c] leading-tight break-words"
+                                <h3 class="px-font text-2xl leading-tight break-words"
+                                    :class="badge.is_unlocked ? 'text-[#42252a]' : 'text-[#4c423c]'"
                                     x-text="badge.name"></h3>
-                                <p class="text-xs font-bold text-[#5e544d] mt-1 leading-relaxed break-words"
+                                <p class="text-xs font-bold mt-1 leading-relaxed break-words"
+                                   :class="badge.is_unlocked ? 'text-[#1f6a47]' : 'text-[#5e544d]'"
                                    x-text="badge.criteria"></p>
                             </div>
                         </div>
 
                         <div class="px-divider pt-3">
-                            <div class="px-well amber">
-                                <span class="block px-font text-base uppercase text-[#7a440d]">Petunjuk Tugas</span>
-                                <p class="text-[11px] font-bold text-[#5a3a23] leading-snug"
-                                   x-text="badge.hint"></p>
-                            </div>
+                            <template x-if="badge.is_unlocked">
+                                <div class="px-well mint flex items-center justify-between gap-2 text-xs font-extrabold">
+                                    <span class="text-[#1f6a47]">Diraih</span>
+                                    <span class="text-[#144225]" x-text="badge.achieved_at_formatted || '-'"></span>
+                                </div>
+                            </template>
+
+                            <template x-if="!badge.is_unlocked">
+                                <div class="space-y-2.5">
+                                    <div class="px-well amber">
+                                        <span class="block px-font text-base uppercase text-[#7a440d]">Petunjuk Tugas</span>
+                                        <p class="text-[11px] font-bold text-[#5a3a23] leading-snug"
+                                           x-text="badge.hint"></p>
+                                    </div>
+
+                                    <template x-if="badge.progress_text">
+                                        <div class="space-y-1">
+                                            <div class="flex items-center justify-between text-xs font-extrabold text-[#5e544d]">
+                                                <span>Progres</span>
+                                                <span class="px-font text-lg text-[#42252a]" x-text="badge.progress_text"></span>
+                                            </div>
+                                            <div class="px-progress gold">
+                                                <div :style="`width: ${badge.progress_percent || 0}%`"></div>
+                                            </div>
+                                        </div>
+                                    </template>
+                                </div>
+                            </template>
                         </div>
                     </article>
                 </template>

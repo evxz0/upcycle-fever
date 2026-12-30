@@ -3,6 +3,8 @@
 namespace App\Services\Leaderboard;
 
 use App\Models\Achievement;
+use App\Models\User;
+use App\Services\Game\AchievementService;
 use App\Services\Game\ServingService;
 use Illuminate\Support\Facades\DB;
 
@@ -12,16 +14,26 @@ class LeaderboardService
     public const PREVIEW_ACHIEVEMENTS_LIMIT = 4;
     public const DEFAULT_AVATAR = '🧑‍🌾';
 
+    protected AchievementService $achievementService;
+
+    public function __construct(?AchievementService $achievementService = null)
+    {
+        $this->achievementService = $achievementService ?? app(AchievementService::class);
+    }
+
     /**
      * Ambil data lengkap papan peringkat publik (10 skor tertinggi pemain terdaftar aktif
-     * tanpa informasi pribadi + preview 4 lencana dalam keadaan terkunci).
+     * tanpa informasi pribadi + preview 4 lencana: terkunci untuk tamu, status aktual untuk pemain login).
      */
     public function getPublicLeaderboard(
+        ?User $user = null,
         int $limit = self::TOP_LIMIT,
         int $previewLimit = self::PREVIEW_ACHIEVEMENTS_LIMIT
     ): array {
         $entries = $this->getTopPlayers($limit);
-        $achievementPreviews = $this->getLockedAchievementPreviews($previewLimit);
+        $achievementPreviews = $user
+            ? $this->getUserAchievementPreviews($user, $previewLimit)
+            : $this->getLockedAchievementPreviews($previewLimit);
 
         return [
             'data'                 => $entries,
@@ -92,6 +104,16 @@ class LeaderboardService
     }
 
     /**
+     * Ambil preview 4 lencana beserta status aktual (diraih/terkunci & progres) untuk pemain yang login.
+     */
+    public function getUserAchievementPreviews(User $user, int $limit = self::PREVIEW_ACHIEVEMENTS_LIMIT): array
+    {
+        $gallery = $this->achievementService->getUserAchievementsGallery($user);
+
+        return array_slice($gallery['data'], 0, $limit);
+    }
+
+    /**
      * Ambil preview 4 lencana dalam keadaan terkunci untuk ditampilkan kepada tamu di leaderboard.
      */
     public function getLockedAchievementPreviews(int $limit = self::PREVIEW_ACHIEVEMENTS_LIMIT): array
@@ -102,14 +124,19 @@ class LeaderboardService
             ->get()
             ->map(function (Achievement $achievement) {
                 return [
-                    'code'         => $achievement->code,
-                    'icon'         => $achievement->icon,
-                    'name'         => $achievement->name,
-                    'criteria'     => $achievement->criteria_label,
-                    'hint'         => $achievement->hint,
-                    'target'       => (int) $achievement->target,
-                    'status'       => 'locked',
-                    'status_label' => 'Terkunci',
+                    'code'                  => $achievement->code,
+                    'icon'                  => $achievement->icon,
+                    'name'                  => $achievement->name,
+                    'criteria'              => $achievement->criteria_label,
+                    'hint'                  => $achievement->hint,
+                    'target'                => (int) $achievement->target,
+                    'status'                => 'locked',
+                    'status_label'          => 'Terkunci',
+                    'is_unlocked'           => false,
+                    'achieved_at'           => null,
+                    'achieved_at_formatted' => null,
+                    'progress_text'         => null,
+                    'progress_percent'      => 0,
                 ];
             })
             ->values()

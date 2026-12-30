@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Services\Leaderboard\LeaderboardService;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
 use Illuminate\View\View;
 
 class LeaderboardController extends Controller
@@ -21,11 +22,11 @@ class LeaderboardController extends Controller
     }
 
     /**
-     * GET /api/leaderboard — Endpoint API publik 10 skor tertinggi pemain terdaftar + preview 4 lencana terkunci.
+     * GET /api/leaderboard — Endpoint API publik 10 skor tertinggi pemain terdaftar + preview 4 lencana.
      */
-    public function apiIndex(): JsonResponse
+    public function apiIndex(Request $request): JsonResponse
     {
-        $payload = $this->leaderboardService->getPublicLeaderboard();
+        $payload = $this->leaderboardService->getPublicLeaderboard($request->user());
 
         return response()->json([
             'success'              => true,
