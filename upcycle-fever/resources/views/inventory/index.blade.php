@@ -18,6 +18,11 @@
                 </p>
             </div>
             <div class="flex flex-wrap items-center gap-3 shrink-0">
+                @if(auth()->user()?->isAdmin())
+                    <a href="{{ route('admin.content', ['tab' => 'categories']) }}" class="pixel-btn mint px-btn sm">
+                        + Kelola Kategori
+                    </a>
+                @endif
                 <button type="button" @click="showSortingModal = true" class="pixel-btn honey px-btn sm">
                     + Sortir Pasokan Baru
                 </button>
@@ -43,198 +48,63 @@
             Semua Kategori
         </button>
 
-        <button type="button"
-                @click="activeCategory = 'Plastik'"
-                :class="activeCategory === 'Plastik' ? 'blue' : ''"
-                class="px-chip-btn">
-            <i class="sprite" data-icon="🧴"></i>Sampah Plastik
-        </button>
-
-        <button type="button"
-                @click="activeCategory = 'Kertas/Karton'"
-                :class="activeCategory === 'Kertas/Karton' ? 'gold' : ''"
-                class="px-chip-btn">
-            <i class="sprite" data-icon="📦"></i>Kardus &amp; Kertas
-        </button>
-
-        <button type="button"
-                @click="activeCategory = 'Logam'"
-                :class="activeCategory === 'Logam' ? 'slate' : ''"
-                class="px-chip-btn">
-            <i class="sprite" data-icon="🥫"></i>Kaleng &amp; Logam
-        </button>
-
-        <button type="button"
-                @click="activeCategory = 'Tekstil'"
-                :class="activeCategory === 'Tekstil' ? 'plum' : ''"
-                class="px-chip-btn">
-            <i class="sprite" data-icon="🧵"></i>Kain Perca
-        </button>
+        <template x-for="(cat, idx) in categories" :key="cat.id">
+            <button type="button"
+                    @click="activeCategory = cat.name"
+                    :class="activeCategory === cat.name ? categoryTheme(idx).chip : ''"
+                    class="px-chip-btn">
+                <i class="sprite" :data-icon="cat.icon" x-show="knownSprite(cat.icon)"></i>
+                <span x-show="!knownSprite(cat.icon)" x-text="cat.icon"></span>
+                <span x-text="cat.name"></span>
+            </button>
+        </template>
     </div>
 
-    {{-- Kategori Terpisah Rak Gudang (4 Tong Kayu/Parchment) --}}
+    {{-- Kategori Terpisah Rak Gudang (Dinamis dari Admin) --}}
     <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-5">
-
-        {{-- Kategori: Plastik --}}
-        <section x-show="activeCategory === 'Semua' || activeCategory === 'Plastik'" class="px-card flex flex-col justify-between gap-4">
-            <div class="space-y-3">
-                <div class="flex items-start justify-between gap-2 pb-3 border-b-2 border-dashed border-[#d99555]">
-                    <div class="flex items-center gap-2.5 min-w-0">
-                        <div class="px-icon-box sm sky"><i class="sprite" data-icon="🧴"></i></div>
-                        <div class="min-w-0">
-                            <h3 class="px-font text-2xl text-[#174c75] leading-none">Sampah Plastik</h3>
-                            <span class="text-[11px] font-bold text-[#663c2d]">PET, HDPE, Sachet</span>
-                        </div>
-                    </div>
-                    <span class="px-badge sky shrink-0" x-text="categoryTotal('Plastik') + ' item'"></span>
-                </div>
-
-                <div class="space-y-2.5">
-                    <template x-for="item in getCategoryItems('Plastik')" :key="item.id">
-                        <div class="px-well sky flex items-center justify-between gap-2">
-                            <div class="flex items-center gap-2 min-w-0">
-                                <i class="sprite text-2xl" :data-icon="item.icon" x-show="knownSprite(item.icon)"></i>
-                                <span class="text-2xl" x-show="!knownSprite(item.icon)" x-text="item.icon"></span>
-                                <div class="min-w-0">
-                                    <h4 class="font-extrabold text-xs text-[#42252a] leading-tight" x-text="item.name"></h4>
-                                    <span class="text-[11px] font-bold text-[#1f6a47] inline-flex items-center gap-0.5">
-                                        <i class="sprite" data-icon="🌱" style="width:1em;height:1em"></i>+<span x-text="item.eco_impact"></span> Eco
-                                    </span>
-                                </div>
+        <template x-for="(cat, idx) in categories" :key="cat.id">
+            <section x-show="activeCategory === 'Semua' || activeCategory === cat.name" class="px-card flex flex-col justify-between gap-4">
+                <div class="space-y-3">
+                    <div class="flex items-start justify-between gap-2 pb-3 border-b-2 border-dashed border-[#d99555]">
+                        <div class="flex items-center gap-2.5 min-w-0">
+                            <div class="px-icon-box sm" :class="categoryTheme(idx).box">
+                                <i class="sprite" :data-icon="cat.icon" x-show="knownSprite(cat.icon)"></i>
+                                <span x-show="!knownSprite(cat.icon)" x-text="cat.icon"></span>
                             </div>
-                            <span class="px-badge shrink-0" :class="item.quantity > 0 ? 'gold' : 'gray'" x-text="`x${item.quantity}`"></span>
-                        </div>
-                    </template>
-                    <div x-show="getCategoryItems('Plastik').length === 0" class="px-well text-center text-xs font-bold text-[#78513c]">
-                        Belum ada stok plastik.
-                    </div>
-                </div>
-            </div>
-            <button type="button" @click="openSortModalForCategory('Plastik')" class="px-chip-btn blue w-full justify-center">
-                + Sortir Plastik
-            </button>
-        </section>
-
-        {{-- Kategori: Kardus & Kertas --}}
-        <section x-show="activeCategory === 'Semua' || activeCategory === 'Kertas/Karton'" class="px-card flex flex-col justify-between gap-4">
-            <div class="space-y-3">
-                <div class="flex items-start justify-between gap-2 pb-3 border-b-2 border-dashed border-[#d99555]">
-                    <div class="flex items-center gap-2.5 min-w-0">
-                        <div class="px-icon-box sm"><i class="sprite" data-icon="📦"></i></div>
-                        <div class="min-w-0">
-                            <h3 class="px-font text-2xl text-[#7a440d] leading-none">Kardus &amp; Kertas</h3>
-                            <span class="text-[11px] font-bold text-[#663c2d]">Karton, Box, Koran</span>
-                        </div>
-                    </div>
-                    <span class="px-badge amber shrink-0" x-text="categoryTotal('Kertas/Karton') + ' item'"></span>
-                </div>
-
-                <div class="space-y-2.5">
-                    <template x-for="item in getCategoryItems('Kertas/Karton')" :key="item.id">
-                        <div class="px-well amber flex items-center justify-between gap-2">
-                            <div class="flex items-center gap-2 min-w-0">
-                                <i class="sprite text-2xl" :data-icon="item.icon" x-show="knownSprite(item.icon)"></i>
-                                <span class="text-2xl" x-show="!knownSprite(item.icon)" x-text="item.icon"></span>
-                                <div class="min-w-0">
-                                    <h4 class="font-extrabold text-xs text-[#42252a] leading-tight" x-text="item.name"></h4>
-                                    <span class="text-[11px] font-bold text-[#1f6a47] inline-flex items-center gap-0.5">
-                                        <i class="sprite" data-icon="🌱" style="width:1em;height:1em"></i>+<span x-text="item.eco_impact"></span> Eco
-                                    </span>
-                                </div>
+                            <div class="min-w-0">
+                                <h3 class="px-font text-2xl leading-none" :style="`color:${categoryTheme(idx).title}`" x-text="cat.name"></h3>
+                                <span class="text-[11px] font-bold text-[#663c2d]" x-text="cat.description || 'Bahan daur ulang'"></span>
                             </div>
-                            <span class="px-badge shrink-0" :class="item.quantity > 0 ? 'gold' : 'gray'" x-text="`x${item.quantity}`"></span>
                         </div>
-                    </template>
-                    <div x-show="getCategoryItems('Kertas/Karton').length === 0" class="px-well text-center text-xs font-bold text-[#78513c]">
-                        Belum ada stok kardus.
+                        <span class="px-badge shrink-0" :class="categoryTheme(idx).badge" x-text="categoryTotal(cat.name) + ' item'"></span>
                     </div>
-                </div>
-            </div>
-            <button type="button" @click="openSortModalForCategory('Kertas/Karton')" class="px-chip-btn gold w-full justify-center">
-                + Sortir Kardus
-            </button>
-        </section>
 
-        {{-- Kategori: Kaleng & Logam --}}
-        <section x-show="activeCategory === 'Semua' || activeCategory === 'Logam'" class="px-card flex flex-col justify-between gap-4">
-            <div class="space-y-3">
-                <div class="flex items-start justify-between gap-2 pb-3 border-b-2 border-dashed border-[#d99555]">
-                    <div class="flex items-center gap-2.5 min-w-0">
-                        <div class="px-icon-box sm slate"><i class="sprite" data-icon="🥫"></i></div>
-                        <div class="min-w-0">
-                            <h3 class="px-font text-2xl text-[#36414b] leading-none">Kaleng &amp; Logam</h3>
-                            <span class="text-[11px] font-bold text-[#663c2d]">Aluminium, Tutup Kaleng</span>
-                        </div>
-                    </div>
-                    <span class="px-badge slate shrink-0" x-text="categoryTotal('Logam') + ' item'"></span>
-                </div>
-
-                <div class="space-y-2.5">
-                    <template x-for="item in getCategoryItems('Logam')" :key="item.id">
-                        <div class="px-well flex items-center justify-between gap-2" style="background:#edf1f5;border-color:#7c8a96;box-shadow:inset 0 2px #d2dae0;">
-                            <div class="flex items-center gap-2 min-w-0">
-                                <i class="sprite text-2xl" :data-icon="item.icon" x-show="knownSprite(item.icon)"></i>
-                                <span class="text-2xl" x-show="!knownSprite(item.icon)" x-text="item.icon"></span>
-                                <div class="min-w-0">
-                                    <h4 class="font-extrabold text-xs text-[#42252a] leading-tight" x-text="item.name"></h4>
-                                    <span class="text-[11px] font-bold text-[#1f6a47] inline-flex items-center gap-0.5">
-                                        <i class="sprite" data-icon="🌱" style="width:1em;height:1em"></i>+<span x-text="item.eco_impact"></span> Eco
-                                    </span>
+                    <div class="space-y-2.5">
+                        <template x-for="item in getCategoryItems(cat.name)" :key="item.id">
+                            <div class="px-well flex items-center justify-between gap-2" :class="categoryTheme(idx).well">
+                                <div class="flex items-center gap-2 min-w-0">
+                                    <i class="sprite text-2xl" :data-icon="item.icon" x-show="knownSprite(item.icon)"></i>
+                                    <span class="text-2xl" x-show="!knownSprite(item.icon)" x-text="item.icon"></span>
+                                    <div class="min-w-0">
+                                        <h4 class="font-extrabold text-xs text-[#42252a] leading-tight" x-text="item.name"></h4>
+                                        <span class="text-[11px] font-bold text-[#1f6a47] inline-flex items-center gap-0.5">
+                                            <i class="sprite" data-icon="🌱" style="width:1em;height:1em"></i>+<span x-text="item.eco_impact"></span> Eco
+                                        </span>
+                                    </div>
                                 </div>
+                                <span class="px-badge shrink-0" :class="item.quantity > 0 ? 'gold' : 'gray'" x-text="`x${item.quantity}`"></span>
                             </div>
-                            <span class="px-badge shrink-0" :class="item.quantity > 0 ? 'gold' : 'gray'" x-text="`x${item.quantity}`"></span>
-                        </div>
-                    </template>
-                    <div x-show="getCategoryItems('Logam').length === 0" class="px-well text-center text-xs font-bold text-[#78513c]">
-                        Belum ada stok kaleng.
-                    </div>
-                </div>
-            </div>
-            <button type="button" @click="openSortModalForCategory('Logam')" class="px-chip-btn slate w-full justify-center">
-                + Sortir Kaleng
-            </button>
-        </section>
-
-        {{-- Kategori: Kain Perca (Tekstil) --}}
-        <section x-show="activeCategory === 'Semua' || activeCategory === 'Tekstil'" class="px-card flex flex-col justify-between gap-4">
-            <div class="space-y-3">
-                <div class="flex items-start justify-between gap-2 pb-3 border-b-2 border-dashed border-[#d99555]">
-                    <div class="flex items-center gap-2.5 min-w-0">
-                        <div class="px-icon-box sm plum"><i class="sprite" data-icon="🧵"></i></div>
-                        <div class="min-w-0">
-                            <h3 class="px-font text-2xl text-[#4e2273] leading-none">Kain Perca</h3>
-                            <span class="text-[11px] font-bold text-[#663c2d]">Denim, Katun, Perca</span>
+                        </template>
+                        <div x-show="getCategoryItems(cat.name).length === 0" class="px-well text-center text-xs font-bold text-[#78513c]">
+                            Belum ada stok kategori ini.
                         </div>
                     </div>
-                    <span class="px-badge plum shrink-0" x-text="categoryTotal('Tekstil') + ' item'"></span>
                 </div>
-
-                <div class="space-y-2.5">
-                    <template x-for="item in getCategoryItems('Tekstil')" :key="item.id">
-                        <div class="px-well flex items-center justify-between gap-2" style="background:#f6ebff;border-color:#9b6ec2;box-shadow:inset 0 2px #e5ccf7;">
-                            <div class="flex items-center gap-2 min-w-0">
-                                <i class="sprite text-2xl" :data-icon="item.icon" x-show="knownSprite(item.icon)"></i>
-                                <span class="text-2xl" x-show="!knownSprite(item.icon)" x-text="item.icon"></span>
-                                <div class="min-w-0">
-                                    <h4 class="font-extrabold text-xs text-[#42252a] leading-tight" x-text="item.name"></h4>
-                                    <span class="text-[11px] font-bold text-[#1f6a47] inline-flex items-center gap-0.5">
-                                        <i class="sprite" data-icon="🌱" style="width:1em;height:1em"></i>+<span x-text="item.eco_impact"></span> Eco
-                                    </span>
-                                </div>
-                            </div>
-                            <span class="px-badge shrink-0" :class="item.quantity > 0 ? 'gold' : 'gray'" x-text="`x${item.quantity}`"></span>
-                        </div>
-                    </template>
-                    <div x-show="getCategoryItems('Tekstil').length === 0" class="px-well text-center text-xs font-bold text-[#78513c]">
-                        Belum ada stok kain perca.
-                    </div>
-                </div>
-            </div>
-            <button type="button" @click="openSortModalForCategory('Tekstil')" class="px-chip-btn plum w-full justify-center">
-                + Sortir Kain Perca
-            </button>
-        </section>
-
+                <button type="button" @click="openSortModalForCategory(cat.name)" class="px-chip-btn w-full justify-center" :class="categoryTheme(idx).chip">
+                    <span x-text="'+ Sortir ' + cat.name"></span>
+                </button>
+            </section>
+        </template>
     </div>
 
     {{-- MODAL SORTIR DAN TAMBAH PASOKAN SAMPAH --}}
@@ -262,22 +132,14 @@
                 <div>
                     <label class="block px-font text-xl text-[#42252a] mb-1.5">Masukkan ke Tong Kategori</label>
                     <div class="grid grid-cols-2 gap-2.5">
-                        <label class="px-chip-btn justify-center" :class="targetCategory === 'Plastik' ? 'blue' : ''">
-                            <input type="radio" name="sortCat" value="Plastik" x-model="targetCategory" class="sr-only">
-                            <i class="sprite" data-icon="🧴"></i><span>Sampah Plastik</span>
-                        </label>
-                        <label class="px-chip-btn justify-center" :class="targetCategory === 'Kertas/Karton' ? 'gold' : ''">
-                            <input type="radio" name="sortCat" value="Kertas/Karton" x-model="targetCategory" class="sr-only">
-                            <i class="sprite" data-icon="📦"></i><span>Kardus &amp; Kertas</span>
-                        </label>
-                        <label class="px-chip-btn justify-center" :class="targetCategory === 'Logam' ? 'slate' : ''">
-                            <input type="radio" name="sortCat" value="Logam" x-model="targetCategory" class="sr-only">
-                            <i class="sprite" data-icon="🥫"></i><span>Kaleng &amp; Logam</span>
-                        </label>
-                        <label class="px-chip-btn justify-center" :class="targetCategory === 'Tekstil' ? 'plum' : ''">
-                            <input type="radio" name="sortCat" value="Tekstil" x-model="targetCategory" class="sr-only">
-                            <i class="sprite" data-icon="🧵"></i><span>Kain Perca</span>
-                        </label>
+                        <template x-for="(cat, idx) in categories" :key="cat.id">
+                            <label class="px-chip-btn justify-center" :class="targetCategory === cat.name ? categoryTheme(idx).chip : ''">
+                                <input type="radio" name="sortCat" :value="cat.name" x-model="targetCategory" class="sr-only">
+                                <i class="sprite" :data-icon="cat.icon" x-show="knownSprite(cat.icon)"></i>
+                                <span x-show="!knownSprite(cat.icon)" x-text="cat.icon"></span>
+                                <span x-text="cat.name"></span>
+                            </label>
+                        </template>
                     </div>
                 </div>
 
@@ -305,16 +167,26 @@
 <script>
 const WAREHOUSE_SPRITES = new Set(['🪙','🌱','✂️','🔫','🖌️','🔪','🧴','🧵','📦','🥫','🍾','⭕','📰','🛍️','🪴','✏️','💡','☕','🪔','👜','🗄️','🏺','⏳','🔨','⬆️']);
 
+const WAREHOUSE_THEMES = [
+    { chip: 'blue',  box: 'sky',   badge: 'sky',   well: 'sky',   title: '#174c75' },
+    { chip: 'gold',  box: '',      badge: 'amber', well: 'amber', title: '#7a440d' },
+    { chip: 'slate', box: 'slate', badge: 'slate', well: '',      title: '#36414b' },
+    { chip: 'plum',  box: 'plum',  badge: 'plum',  well: '',      title: '#4e2273' },
+    { chip: 'green', box: 'mint',  badge: 'mint',  well: 'mint',  title: '#1f542a' },
+];
+
 function warehouseSorting() {
+    const initialCategories = @js($categories);
     return {
         activeCategory: 'Semua',
         showSortingModal: false,
         selectedMaterialId: '',
-        targetCategory: 'Plastik',
+        targetCategory: initialCategories.length ? initialCategories[0].name : 'Plastik',
         quantity: 2,
         isSubmitting: false,
         toastMessage: '',
         toastType: 'info',
+        categories: initialCategories,
         allMaterials: @js($allMaterials),
         inventoryItems: @js($inventory).map(item => ({
             id: item.material_id || item.id,
@@ -324,6 +196,10 @@ function warehouseSorting() {
             eco_impact: item.material ? item.material.eco_impact : 10,
             quantity: item.quantity !== undefined ? item.quantity : 0
         })),
+
+        categoryTheme(idx) {
+            return WAREHOUSE_THEMES[idx % WAREHOUSE_THEMES.length];
+        },
 
         knownSprite(icon) {
             return WAREHOUSE_SPRITES.has(icon);

@@ -2,6 +2,8 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Material;
+use App\Models\WasteCategory;
 use App\Services\Game\InventoryService;
 use App\Services\Game\ServingService;
 use App\Services\Game\StageService;
@@ -28,7 +30,13 @@ class MaterialController extends Controller
             'search'   => $search,
         ]);
 
-        $categories = ['Semua', 'Plastik', 'Kertas/Karton', 'Logam', 'Tekstil', 'Kaca'];
+        $categories = collect(['Semua'])
+            ->merge(WasteCategory::ensureDefaults()->pluck('name'))
+            ->merge(Material::where('is_active', true)->distinct()->pluck('category'))
+            ->filter()
+            ->unique()
+            ->values()
+            ->all();
 
         return view('materials.index', compact('materials', 'categories', 'category', 'search'));
     }

@@ -42,7 +42,7 @@ class LeaderboardService
 
         $stageTotalsSubquery = DB::table('stage_sessions')
             ->selectRaw(
-                'user_id, SUM(CASE WHEN (coins_earned + (eco_points_earned * 2) - (orders_expired * ?)) > 0 THEN (coins_earned + (eco_points_earned * 2) - (orders_expired * ?)) ELSE 0 END) AS stage_score_total',
+                'user_id, SUM(CASE WHEN (coins_earned + (eco_points_earned * 2)) > (orders_expired * ?) THEN (coins_earned + (eco_points_earned * 2)) - (orders_expired * ?) ELSE 0 END) AS stage_score_total',
                 [$penalty, $penalty]
             )
             ->where('status', 'completed')

@@ -8,21 +8,32 @@
             <h1>Dashboard Admin</h1>
             <p>Monitoring pemain terdaftar, aktivitas harian, dan statistik trial tamu.</p>
         </div>
-        <a href="{{ route('admin.players') }}" class="pixel-btn px-btn sm">
-            <svg aria-hidden="true"><use href="#user"/></svg>Kelola Pemain ›
-        </a>
+        <div class="flex flex-wrap gap-2.5">
+            <a href="{{ route('admin.content') }}" class="pixel-btn mint px-btn sm">
+                Kelola Konten ›
+            </a>
+            <a href="{{ route('admin.players') }}" class="pixel-btn px-btn sm">
+                <svg aria-hidden="true"><use href="#user"/></svg>Kelola Pemain ›
+            </a>
+        </div>
     </header>
 
     {{-- Stats grid --}}
     <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
         @foreach([
-            ['label' => 'Total Pemain', 'value' => $stats['total_players'], 'icon' => '👥', 'box' => 'sky'],
-            ['label' => 'Online Sekarang', 'value' => $stats['online_now'], 'icon' => '🟢', 'box' => 'mint'],
-            ['label' => 'Aktif Hari Ini', 'value' => $stats['active_today'], 'icon' => '📅', 'box' => ''],
-            ['label' => 'Aktif 7 Hari', 'value' => $stats['active_7d'], 'icon' => '📆', 'box' => 'plum'],
+            ['label' => 'Total Pemain', 'value' => $stats['total_players'], 'symbol' => 'user', 'box' => 'sky'],
+            ['label' => 'Online Sekarang', 'value' => $stats['online_now'], 'sprite' => '🌱', 'box' => 'mint'],
+            ['label' => 'Aktif Hari Ini', 'value' => $stats['active_today'], 'sprite' => '⏳', 'box' => ''],
+            ['label' => 'Aktif 7 Hari', 'value' => $stats['active_7d'], 'sprite' => '⬆️', 'box' => 'plum'],
         ] as $stat)
         <div class="px-card interactive flex items-center gap-3.5">
-            <div class="px-icon-box {{ $stat['box'] }}">{{ $stat['icon'] }}</div>
+            <div class="px-icon-box {{ $stat['box'] }}">
+                @isset($stat['symbol'])
+                    <svg class="w-7 h-7 fill-current" aria-hidden="true"><use href="#{{ $stat['symbol'] }}"/></svg>
+                @else
+                    <i class="sprite" data-icon="{{ $stat['sprite'] }}"></i>
+                @endisset
+            </div>
             <div>
                 <div class="px-font text-4xl text-[#42252a] leading-none">{{ $stat['value'] }}</div>
                 <div class="text-xs font-extrabold text-[#663c2d] mt-1">{{ $stat['label'] }}</div>
@@ -50,8 +61,38 @@
         </div>
     </section>
 
+    {{-- Kelola Konten Studio --}}
+    <section class="px-panel space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-2 pb-2 border-b-2 border-dashed border-[#d99555]">
+            <h2 class="px-font text-3xl text-[#42252a]">Kelola Konten Studio</h2>
+            <a href="{{ route('admin.content') }}" class="px-font text-xl text-[#1f6a47] hover:underline">Buka Semua ›</a>
+        </div>
+        <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3.5">
+            @foreach([
+                ['tab' => 'categories',   'label' => 'Kategori Gudang', 'count' => $contentStats['categories'] ?? 0,   'sprite' => '📦', 'box' => 'sky'],
+                ['tab' => 'materials',    'label' => 'Ensiklopedia',    'count' => $contentStats['materials'] ?? 0,    'sprite' => '📰', 'box' => 'mint'],
+                ['tab' => 'recipes',      'label' => 'Blueprint',       'count' => $contentStats['recipes'] ?? 0,      'symbol' => 'book',   'box' => ''],
+                ['tab' => 'tools',        'label' => 'Tool Shop',       'count' => $contentStats['tools'] ?? 0,        'sprite' => '✂️', 'box' => 'slate'],
+                ['tab' => 'achievements', 'label' => 'Lencana',         'count' => $contentStats['achievements'] ?? 0, 'symbol' => 'trophy', 'box' => 'plum'],
+            ] as $item)
+            <a href="{{ route('admin.content', ['tab' => $item['tab']]) }}" class="px-card interactive flex flex-col items-center text-center gap-2">
+                <div class="px-icon-box sm {{ $item['box'] }}">
+                    @isset($item['symbol'])
+                        <svg class="w-6 h-6 fill-current" aria-hidden="true"><use href="#{{ $item['symbol'] }}"/></svg>
+                    @else
+                        <i class="sprite" data-icon="{{ $item['sprite'] }}"></i>
+                    @endisset
+                </div>
+                <div class="px-font text-3xl text-[#42252a] leading-none">{{ $item['count'] }}</div>
+                <div class="text-xs font-extrabold text-[#663c2d]">{{ $item['label'] }}</div>
+            </a>
+            @endforeach
+        </div>
+    </section>
+
     <div class="flex flex-wrap justify-end gap-3">
         <a href="{{ route('materials.index') }}" class="pixel-btn px-btn sm">Katalog Bahan</a>
+        <a href="{{ route('admin.content') }}" class="pixel-btn honey px-btn sm">Kelola Konten ›</a>
         <a href="{{ route('admin.players') }}" class="pixel-btn mint px-btn sm">Kelola Pemain ›</a>
     </div>
 </div>

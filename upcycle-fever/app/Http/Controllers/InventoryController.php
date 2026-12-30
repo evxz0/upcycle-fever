@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Material;
+use App\Models\WasteCategory;
 use App\Services\Game\InventoryService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -24,13 +25,7 @@ class InventoryController extends Controller
         $inventory = $this->inventoryService->getUserInventory($userId);
         $allMaterials = Material::where('is_active', true)->get();
 
-        // Kategori utama sesuai Acceptance Criteria F-03
-        $categories = [
-            'Plastik'       => ['icon' => '🧴', 'desc' => 'Botol PET, Tutup Botol HDPE, Kantong Plastik'],
-            'Kertas/Karton' => ['icon' => '📦', 'desc' => 'Kardus Karton Bekas, Koran & Majalah'],
-            'Logam'         => ['icon' => '🥫', 'desc' => 'Kaleng Minuman Aluminium, Tutup Kaleng'],
-            'Tekstil'       => ['icon' => '🧵', 'desc' => 'Kain Perca Denim/Katun, Benang'],
-        ];
+        $categories = WasteCategory::ensureDefaults();
 
         return view('inventory.index', compact('inventory', 'allMaterials', 'categories'));
     }

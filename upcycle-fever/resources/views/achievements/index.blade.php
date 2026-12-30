@@ -50,6 +50,11 @@
                     <span x-text="isLoading ? 'Memuat progres...' : `${summary.progress_percent}% selesai`"></span>
                     <span x-show="!isLoading" x-text="`🔒 ${summary.locked_count} terkunci`"></span>
                 </div>
+                @if(auth()->user()?->isAdmin())
+                    <a href="{{ route('admin.content', ['tab' => 'achievements']) }}" class="pixel-btn mint px-btn sm w-full">
+                        + Kelola Lencana
+                    </a>
+                @endif
             </div>
         </div>
     </header>

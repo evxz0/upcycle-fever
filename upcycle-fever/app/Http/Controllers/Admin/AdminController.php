@@ -3,8 +3,13 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Models\Achievement;
 use App\Models\GuestSession;
+use App\Models\Material;
+use App\Models\Recipe;
+use App\Models\Tool;
 use App\Models\User;
+use App\Models\WasteCategory;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 
@@ -25,7 +30,15 @@ class AdminController extends Controller
                                     ->where('last_activity', '>=', now()->subMinutes(5)->timestamp)->count(),
         ];
 
-        return view('admin.dashboard', compact('stats'));
+        $contentStats = [
+            'categories' => WasteCategory::ensureDefaults()->count(),
+            'materials' => Material::count(),
+            'recipes' => Recipe::count(),
+            'tools' => Tool::count(),
+            'achievements' => Achievement::count(),
+        ];
+
+        return view('admin.dashboard', compact('stats', 'contentStats'));
     }
 
     public function players(Request $request)

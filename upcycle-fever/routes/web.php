@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\AchievementController;
 use App\Http\Controllers\Admin\AdminController;
+use App\Http\Controllers\Admin\ContentController;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\BlueprintController;
 use App\Http\Controllers\CraftingController;
@@ -125,4 +126,27 @@ Route::middleware(['auth', 'role:admin'])->prefix('admin')->name('admin.')->grou
     Route::get('/dashboard', [AdminController::class, 'dashboard'])->name('dashboard');
     Route::get('/players', [AdminController::class, 'players'])->name('players');
     Route::patch('/players/{user}/toggle', [AdminController::class, 'toggleActive'])->name('players.toggle');
+
+    // Kelola Master Data & Konten Admin (Kategori Gudang Pilah, Ensiklopedia, Blueprint, Tool Shop, Lencana)
+    Route::get('/content', [ContentController::class, 'index'])->name('content');
+
+    Route::post('/categories', [ContentController::class, 'storeCategory'])->name('categories.store');
+    Route::put('/categories/{category}', [ContentController::class, 'updateCategory'])->name('categories.update');
+    Route::delete('/categories/{category}', [ContentController::class, 'destroyCategory'])->name('categories.destroy');
+
+    Route::post('/materials', [ContentController::class, 'storeMaterial'])->name('materials.store');
+    Route::put('/materials/{material}', [ContentController::class, 'updateMaterial'])->name('materials.update');
+    Route::delete('/materials/{material}', [ContentController::class, 'destroyMaterial'])->name('materials.destroy');
+
+    Route::post('/recipes', [ContentController::class, 'storeRecipe'])->name('recipes.store');
+    Route::put('/recipes/{recipe}', [ContentController::class, 'updateRecipe'])->name('recipes.update');
+    Route::delete('/recipes/{recipe}', [ContentController::class, 'destroyRecipe'])->name('recipes.destroy');
+
+    Route::post('/tools', [ContentController::class, 'storeTool'])->name('tools.store');
+    Route::put('/tools/{tool}', [ContentController::class, 'updateTool'])->name('tools.update');
+    Route::delete('/tools/{tool}', [ContentController::class, 'destroyTool'])->name('tools.destroy');
+
+    Route::post('/achievements', [ContentController::class, 'storeAchievement'])->name('achievements.store');
+    Route::put('/achievements/{achievement}', [ContentController::class, 'updateAchievement'])->name('achievements.update');
+    Route::delete('/achievements/{achievement}', [ContentController::class, 'destroyAchievement'])->name('achievements.destroy');
 });

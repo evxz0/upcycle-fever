@@ -317,6 +317,9 @@ function publicLeaderboard() {
                 });
 
                 if (!response.ok) {
+                    if (response.status >= 500) {
+                        throw new Error('Gagal memuat papan peringkat. Silakan coba lagi beberapa saat.');
+                    }
                     const errData = await response.json().catch(() => ({}));
                     throw new Error(errData.message || `Gagal memuat papan peringkat (Kode ${response.status}).`);
                 }

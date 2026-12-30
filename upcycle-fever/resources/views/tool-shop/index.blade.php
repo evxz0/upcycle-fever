@@ -48,6 +48,11 @@
                         <svg aria-hidden="true"><use href="#user"/></svg>Masuk untuk Upgrade
                     </a>
                 @endguest
+                @if(auth()->user()?->isAdmin())
+                    <a href="{{ route('admin.content', ['tab' => 'tools']) }}" class="pixel-btn mint px-btn sm w-full">
+                        + Kelola Tool Shop
+                    </a>
+                @endif
             </div>
         </div>
     </header>

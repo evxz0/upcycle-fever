@@ -100,6 +100,9 @@
                     <button type="button" @click="showCreateModal = true" class="pixel-btn honey px-btn sm">
                         + Tambah Bahan
                     </button>
+                    <a href="{{ route('admin.content', ['tab' => 'materials']) }}" class="pixel-btn mint px-btn sm">
+                        Kelola Ensiklopedia
+                    </a>
                 @endif
                 <a href="{{ route('game.workbench') }}" class="pixel-btn px-btn sm">
                     <i class="sprite" data-icon="🔨"></i>Buka Meja Kerja
@@ -116,7 +119,7 @@
     {{-- Filter & Search Toolbar --}}
     <div class="px-panel tight flex flex-col sm:flex-row items-center justify-between gap-3">
         <div class="flex flex-wrap gap-2 w-full sm:w-auto">
-            @foreach(['Semua', 'Plastik', 'Kertas/Karton', 'Logam', 'Tekstil', 'Kaca'] as $cat)
+            @foreach($categories as $cat)
                 <button type="button"
                         @click="selectedCategory = '{{ $cat }}'"
                         :class="selectedCategory === '{{ $cat }}' ? 'green' : ''"
@@ -206,11 +209,9 @@
                     <div>
                         <label class="block px-font text-xl text-[#42252a] mb-1">Kategori</label>
                         <select x-model="newMaterial.category" class="px-input">
-                            <option value="Plastik">Plastik</option>
-                            <option value="Kertas/Karton">Kertas/Karton</option>
-                            <option value="Logam">Logam</option>
-                            <option value="Tekstil">Tekstil</option>
-                            <option value="Kaca">Kaca</option>
+                            @foreach(collect($categories)->reject(fn ($c) => $c === 'Semua') as $cat)
+                                <option value="{{ $cat }}">{{ $cat }}</option>
+                            @endforeach
                         </select>
                     </div>
                     <div>

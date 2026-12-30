@@ -80,6 +80,11 @@
             </div>
 
             <div class="flex flex-wrap items-center gap-3 shrink-0">
+                @if(auth()->user()?->isAdmin())
+                    <a href="{{ route('admin.content', ['tab' => 'recipes']) }}" class="pixel-btn mint px-btn sm">
+                        + Kelola Blueprint
+                    </a>
+                @endif
                 @auth
                     <div class="px-well amber px-font text-2xl text-[#42252a]">
                         Terbuka: <span x-text="unlockedCount"></span>/<span x-text="recipes.length"></span>
